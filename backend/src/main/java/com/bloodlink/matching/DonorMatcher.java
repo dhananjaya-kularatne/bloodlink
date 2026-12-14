@@ -8,10 +8,13 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import com.bloodlink.common.BloodGroup;
 import com.bloodlink.common.District;
+import com.bloodlink.donor.DonorProfile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -58,24 +61,26 @@ public class DonorMatcher {
 	}
 
 	/**
-	 * The other way round: after a donor saves their profile or becomes available, matches them to requests that
-	 * are already open, by the same rules. Returns how many new matches were made.
+	 * The other way round, after a donor's profile or availability changes: withdraws unanswered matches on open
+	 * requests they no longer fit, then matches them to open requests they now fit, by the same rules.
 	 */
 	@Transactional
-	public int matchToOpenRequests(UUID donorProfileId) {
+	public void refreshMatches(UUID donorProfileId) {
 		LocalDate today = LocalDate.now(clock);
-		return donors.findIfEligible(donorProfileId,
+		Optional<DonorProfile> eligible = donors.findIfEligible(donorProfileId,
 				today.minusMonths(MONTHS_BETWEEN_DONATIONS),
 				today.minusYears(MIN_AGE),
-				today.minusYears(MAX_AGE + 1))
-			.map(donor -> {
-				List<UUID> requestIds = donors.findOpenRequestsFor(donor.getId(), donor.getDistrict(),
-						BloodCompatibility.recipientsOf(donor.getBloodGroup()), today);
-				Instant now = now();
-				matches.saveAll(requestIds.stream().map(id -> new RequestMatch(id, donor.getId(), now)).toList());
-				return requestIds.size();
-			})
-			.orElse(0);
+				today.minusYears(MAX_AGE + 1));
+		if (eligible.isEmpty()) {
+			matches.deletePendingOnOpenRequests(donorProfileId);
+			return;
+		}
+		DonorProfile donor = eligible.get();
+		Set<BloodGroup> patientGroups = BloodCompatibility.recipientsOf(donor.getBloodGroup());
+		matches.deletePendingThatNoLongerFit(donor.getId(), donor.getDistrict(), patientGroups);
+		List<UUID> requestIds = donors.findOpenRequestsFor(donor.getId(), donor.getDistrict(), patientGroups, today);
+		Instant now = now();
+		matches.saveAll(requestIds.stream().map(id -> new RequestMatch(id, donor.getId(), now)).toList());
 	}
 
 	/** How many donors each request was matched to; requests with none map to 0. */

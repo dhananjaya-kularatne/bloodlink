@@ -31,7 +31,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** Donors who join or come back are matched to requests that were posted before them. */
+/** Matches follow the donor: new and returning donors are matched, ones who no longer fit are withdrawn. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -75,10 +75,7 @@ class RematchTest {
 		saveDonorProfile(mvc, donor("nimal"), "A_POS", "COLOMBO", AGED_30, null, false);
 		assertThat(matchedHospitals("nimal")).isEmpty();
 
-		mvc.perform(put("/api/v1/donors/me/availability").with(donor("nimal"))
-				.contentType(MediaType.APPLICATION_JSON)
-				.content("{\"available\": true}"))
-				.andExpect(status().isOk());
+		setAvailable("nimal", true);
 
 		assertThat(matchedHospitals("nimal")).containsExactly("Colombo General");
 	}
@@ -129,6 +126,90 @@ class RematchTest {
 
 		assertThat(matchedHospitals("nimal")).isEmpty();
 		assertThat(matchedHospitals("teen")).isEmpty();
+	}
+
+	@Test
+	void becomingUnavailableWithdrawsUnansweredMatches() throws Exception {
+		String requestId = postRequest("staff", "O_NEG");
+		saveDonorProfile(mvc, donor("nimal"), "O_NEG", "COLOMBO", AGED_30, null, true);
+
+		setAvailable("nimal", false);
+
+		assertThat(matchedHospitals("nimal")).isEmpty();
+		mvc.perform(get("/api/v1/requests/{id}", requestId).with(hospitalStaff("staff")))
+				.andExpect(jsonPath("$.matchedDonors").value(0));
+
+		setAvailable("nimal", true);
+		assertThat(matchedHospitals("nimal")).containsExactly("Colombo General");
+	}
+
+	@Test
+	void movingDistrictSwapsTheMatches() throws Exception {
+		postRequest("staff", "O_NEG");
+		postRequest("gampaha", "O_NEG");
+		saveDonorProfile(mvc, donor("nimal"), "O_NEG", "COLOMBO", AGED_30, null, true);
+		assertThat(matchedHospitals("nimal")).containsExactly("Colombo General");
+
+		saveDonorProfile(mvc, donor("nimal"), "O_NEG", "GAMPAHA", AGED_30, null, true);
+
+		assertThat(matchedHospitals("nimal")).containsExactly("Gampaha Base");
+	}
+
+	@Test
+	void changingBloodGroupWithdrawsRequestsItCannotServe() throws Exception {
+		postRequest("staff", "O_NEG");
+		postRequest("staff", "AB_POS");
+		saveDonorProfile(mvc, donor("nimal"), "O_NEG", "COLOMBO", AGED_30, null, true);
+
+		saveDonorProfile(mvc, donor("nimal"), "A_POS", "COLOMBO", AGED_30, null, true);
+
+		mvc.perform(get("/api/v1/donors/me/matches").with(donor("nimal")))
+				.andExpect(jsonPath("$", hasSize(1)))
+				.andExpect(jsonPath("$[0].bloodGroup").value("AB_POS"));
+	}
+
+	@Test
+	void aRecentDonationWithdrawsUnansweredMatches() throws Exception {
+		postRequest("staff", "O_NEG");
+		saveDonorProfile(mvc, donor("nimal"), "O_NEG", "COLOMBO", AGED_30, null, true);
+
+		saveDonorProfile(mvc, donor("nimal"), "O_NEG", "COLOMBO", AGED_30, TODAY.minusMonths(1), true);
+
+		assertThat(matchedHospitals("nimal")).isEmpty();
+	}
+
+	// A hospital never loses the contact of a donor who said yes.
+	@Test
+	void answeredMatchesStayWhenTheDonorStepsBack() throws Exception {
+		String accepted = postRequest("staff", "O_NEG");
+		saveDonorProfile(mvc, donor("nimal"), "O_NEG", "COLOMBO", AGED_30, null, true);
+		answerLatest("nimal", "accept");
+		postRequest("admin", "O_NEG");
+		answerLatest("nimal", "decline");
+		postRequest("staff", "O_POS");
+
+		setAvailable("nimal", false);
+
+		mvc.perform(get("/api/v1/donors/me/matches").with(donor("nimal")))
+				.andExpect(jsonPath("$", hasSize(2)))
+				.andExpect(jsonPath("$[?(@.status == 'PENDING')]", hasSize(0)));
+		mvc.perform(get("/api/v1/requests/{id}/matches", accepted).with(hospitalStaff("staff")))
+				.andExpect(jsonPath("$[0].status").value("ACCEPTED"))
+				.andExpect(jsonPath("$[0].name").value("nimal"));
+	}
+
+	private void setAvailable(String donorName, boolean available) throws Exception {
+		mvc.perform(put("/api/v1/donors/me/availability").with(donor(donorName))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"available\": " + available + "}"))
+				.andExpect(status().isOk());
+	}
+
+	private void answerLatest(String donorName, String action) throws Exception {
+		String matchId = JsonPath.read(mvc.perform(get("/api/v1/donors/me/matches").with(donor(donorName)))
+				.andReturn().getResponse().getContentAsString(), "$[0].id");
+		mvc.perform(post("/api/v1/donors/me/matches/{id}/" + action, matchId).with(donor(donorName)))
+				.andExpect(status().isOk());
 	}
 
 	private String postRequest(String staff, String bloodGroup) throws Exception {

@@ -39,7 +39,7 @@ public class DonorService {
 						"You have not created a donor profile yet."));
 	}
 
-	/** Creates the donor's profile, or replaces its details if it exists, then matches it to open requests. */
+	/** Creates the donor's profile, or replaces its details if it exists, then brings their matches up to date. */
 	@Transactional
 	public DonorProfile save(AppUser user, DonorProfileRequest request) {
 		checkDates(request);
@@ -47,7 +47,7 @@ public class DonorService {
 				.orElseGet(() -> new DonorProfile(user.getId(), now()));
 		profile.update(request, normalisePhone(request.phone()), now());
 		DonorProfile saved = profiles.save(profile);
-		matcher.matchToOpenRequests(saved.getId());
+		matcher.refreshMatches(saved.getId());
 		return saved;
 	}
 
@@ -55,9 +55,7 @@ public class DonorService {
 	public DonorProfile setAvailable(AppUser user, boolean available) {
 		DonorProfile profile = profileOf(user);
 		profile.setAvailable(available, now());
-		if (available) {
-			matcher.matchToOpenRequests(profile.getId());
-		}
+		matcher.refreshMatches(profile.getId());
 		return profile;
 	}
 
