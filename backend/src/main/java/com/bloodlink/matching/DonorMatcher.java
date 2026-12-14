@@ -15,7 +15,7 @@ import com.bloodlink.common.District;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Finds donors for a new request and records each one as a PENDING match. */
+/** Pairs donors with requests and records each pair as a PENDING match. */
 @Service
 public class DonorMatcher {
 
@@ -52,9 +52,30 @@ public class DonorMatcher {
 				today.minusYears(MIN_AGE),
 				// Not yet 61 today: born after this date.
 				today.minusYears(MAX_AGE + 1));
-		Instant now = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
+		Instant now = now();
 		matches.saveAll(donorIds.stream().map(donorId -> new RequestMatch(requestId, donorId, now)).toList());
 		return donorIds.size();
+	}
+
+	/**
+	 * The other way round: after a donor saves their profile or becomes available, matches them to requests that
+	 * are already open, by the same rules. Returns how many new matches were made.
+	 */
+	@Transactional
+	public int matchToOpenRequests(UUID donorProfileId) {
+		LocalDate today = LocalDate.now(clock);
+		return donors.findIfEligible(donorProfileId,
+				today.minusMonths(MONTHS_BETWEEN_DONATIONS),
+				today.minusYears(MIN_AGE),
+				today.minusYears(MAX_AGE + 1))
+			.map(donor -> {
+				List<UUID> requestIds = donors.findOpenRequestsFor(donor.getId(), donor.getDistrict(),
+						BloodCompatibility.recipientsOf(donor.getBloodGroup()), today);
+				Instant now = now();
+				matches.saveAll(requestIds.stream().map(id -> new RequestMatch(id, donor.getId(), now)).toList());
+				return requestIds.size();
+			})
+			.orElse(0);
 	}
 
 	/** How many donors each request was matched to; requests with none map to 0. */
@@ -68,6 +89,11 @@ public class DonorMatcher {
 			}
 		}
 		return counts;
+	}
+
+	// PostgreSQL keeps microseconds, so round to match what is stored.
+	private Instant now() {
+		return Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
 	}
 
 }
