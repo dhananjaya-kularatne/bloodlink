@@ -1,6 +1,10 @@
 import { createBrowserRouter, RouterProvider } from 'react-router'
+import RequireRole from './auth/RequireRole.tsx'
 import Layout from './components/Layout.tsx'
+import DonorProfilePage from './pages/DonorProfilePage.tsx'
 import HomePage from './pages/HomePage.tsx'
+import HospitalsPage from './pages/HospitalsPage.tsx'
+import MyHospitalPage from './pages/MyHospitalPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
 
 const router = createBrowserRouter([
@@ -8,6 +12,18 @@ const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { path: '/', element: <HomePage /> },
+      {
+        path: '/hospitals',
+        element: <RequireRole roles={['platform_admin']}><HospitalsPage /></RequireRole>,
+      },
+      {
+        path: '/my-hospital',
+        element: <RequireRole roles={['hospital_admin', 'hospital_staff']}><MyHospitalPage /></RequireRole>,
+      },
+      {
+        path: '/profile',
+        element: <RequireRole roles={['donor']}><DonorProfilePage /></RequireRole>,
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

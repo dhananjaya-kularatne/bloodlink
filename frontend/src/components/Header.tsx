@@ -1,4 +1,6 @@
+import { NavLink } from 'react-router'
 import { useThunderID } from '@thunderid/react'
+import { appLinks } from '../auth/navigation.ts'
 import { useProfile } from '../auth/useProfile.ts'
 import Logo from './Logo.tsx'
 import UserMenu from './UserMenu.tsx'
@@ -19,6 +21,23 @@ export default function Header() {
     <header className="sticky top-0 z-40 border-b border-line/70 bg-white/90 backdrop-blur">
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-6 px-6">
         <Logo />
+
+        {isSignedIn && profile && (
+          <nav aria-label="Main" className="hidden flex-1 items-center gap-1 pl-6 text-[15px] font-medium md:flex">
+            {appLinks(profile.roles).map((link) => (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                end
+                className={({ isActive }) =>
+                  `rounded-lg px-3.5 py-2 transition ${isActive ? 'bg-brand-50 text-brand' : 'text-ink/80 hover:text-brand'}`
+                }
+              >
+                {link.label}
+              </NavLink>
+            ))}
+          </nav>
+        )}
 
         {!isSignedIn && (
           <nav aria-label="Main" className="hidden items-center gap-8 text-[15px] font-medium lg:flex">
