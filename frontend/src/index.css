@@ -33,6 +33,14 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Tailwind 4 gives buttons the default arrow; show the hand like links do. */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
 body {
   @apply bg-white font-sans text-ink antialiased;
 }
