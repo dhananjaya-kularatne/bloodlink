@@ -93,6 +93,11 @@ public class BloodRequestService {
 		return requests.findMatchesOfDonor(donor.getId());
 	}
 
+	@Transactional(readOnly = true)
+	public List<DonationResponse> donationsOf(AppUser donor) {
+		return requests.findDonationsOf(donor.getId());
+	}
+
 	// PostgreSQL keeps microseconds, so round to match what is stored.
 	private Instant now() {
 		return Instant.now(clock).truncatedTo(ChronoUnit.MICROS);

@@ -30,6 +30,18 @@ interface BloodRequestRepository extends JpaRepository<BloodRequest, UUID> {
 			""")
 	List<MatchedRequestResponse> findMatchesOfDonor(UUID userId);
 
+	/** The donations hospitals confirmed for this donor, newest first. */
+	@Query("""
+			select new com.bloodlink.request.DonationResponse(m.id, h.name, h.district, m.donatedOn)
+			from RequestMatch m
+			join DonorProfile p on p.id = m.donorId
+			join BloodRequest r on r.id = m.requestId
+			join Hospital h on h.id = r.hospitalId
+			where p.userId = :userId and m.status = com.bloodlink.matching.MatchStatus.DONATED
+			order by m.donatedOn desc, m.id
+			""")
+	List<DonationResponse> findDonationsOf(UUID userId);
+
 	/** The donors matched to one request, with contact details that only accepted matches may show. */
 	@Query("""
 			select new com.bloodlink.request.MatchContactRow(
