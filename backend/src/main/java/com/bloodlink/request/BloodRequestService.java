@@ -70,16 +70,19 @@ public class BloodRequestService {
 	// Another hospital's request looks the same as a missing one, so IDs reveal nothing.
 	@Transactional
 	public BloodRequestResponse getOwn(AppUser user, UUID id) {
+		return BloodRequestResponse.of(ownRequest(user, id), matcher.matchCounts(List.of(id)).get(id));
+	}
+
+	BloodRequest ownRequest(AppUser user, UUID id) {
 		expiry.expireOverdue();
-		BloodRequest request = requests.findByIdAndHospitalId(id, hospitals.hospitalOf(user).getId())
+		return requests.findByIdAndHospitalId(id, hospitals.hospitalOf(user).getId())
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Blood request not found."));
-		return BloodRequestResponse.of(request, matcher.matchCounts(List.of(id)).get(id));
 	}
 
 	/** The donors matched to one of the user's own hospital's requests; contact details only after acceptance. */
 	@Transactional
 	public List<DonorMatchView> matchedDonors(AppUser user, UUID requestId) {
-		getOwn(user, requestId);
+		ownRequest(user, requestId);
 		return requests.findMatchContacts(requestId).stream().map(MatchContactRow::toView).toList();
 	}
 

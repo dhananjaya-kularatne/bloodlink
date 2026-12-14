@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.UUID;
 
 import com.bloodlink.user.AppUser;
 import org.springframework.http.HttpStatus;
@@ -49,6 +50,12 @@ public class DonorService {
 		DonorProfile profile = profileOf(user);
 		profile.setAvailable(available, now());
 		return profile;
+	}
+
+	/** Sets the donor's last donation date when a hospital confirms a donation. */
+	@Transactional
+	public void recordDonation(UUID donorProfileId, LocalDate day) {
+		profiles.findById(donorProfileId).orElseThrow().recordDonation(day, now());
 	}
 
 	// Matching applies the 18 to 60 rule; this only catches impossible dates.

@@ -71,6 +71,16 @@ public class BloodRequest {
 		this.updatedAt = now;
 	}
 
+	void fulfil(Instant now) {
+		this.status = RequestStatus.FULFILLED;
+		this.updatedAt = now;
+	}
+
+	void cancel(Instant now) {
+		this.status = RequestStatus.CANCELLED;
+		this.updatedAt = now;
+	}
+
 	public boolean isOpen() {
 		return status == RequestStatus.OPEN;
 	}

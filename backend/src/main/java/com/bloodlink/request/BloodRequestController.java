@@ -27,9 +27,13 @@ class BloodRequestController {
 
 	private final UserService userService;
 
-	BloodRequestController(BloodRequestService requestService, UserService userService) {
+	private final RequestOutcomeService outcomes;
+
+	BloodRequestController(BloodRequestService requestService, UserService userService,
+			RequestOutcomeService outcomes) {
 		this.requestService = requestService;
 		this.userService = userService;
+		this.outcomes = outcomes;
 	}
 
 	@PostMapping
@@ -51,6 +55,23 @@ class BloodRequestController {
 	@GetMapping("/{id}/matches")
 	List<DonorMatchView> matches(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
 		return requestService.matchedDonors(userService.syncFromToken(jwt), id);
+	}
+
+	@PostMapping("/{id}/matches/{matchId}/donated")
+	DonorMatchView markDonated(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID matchId) {
+		return outcomes.markDonated(userService.syncFromToken(jwt), id, matchId);
+	}
+
+	@PostMapping("/{id}/fulfil")
+	BloodRequestResponse fulfil(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+		return outcomes.fulfil(userService.syncFromToken(jwt), id);
+	}
+
+	// Cancelling throws away the matches, so only the hospital admin may do it.
+	@PostMapping("/{id}/cancel")
+	@PreAuthorize("hasRole('HOSPITAL_ADMIN')")
+	BloodRequestResponse cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+		return outcomes.cancel(userService.syncFromToken(jwt), id);
 	}
 
 }

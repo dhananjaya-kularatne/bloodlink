@@ -33,7 +33,7 @@ interface BloodRequestRepository extends JpaRepository<BloodRequest, UUID> {
 	/** The donors matched to one request, with contact details that only accepted matches may show. */
 	@Query("""
 			select new com.bloodlink.request.MatchContactRow(
-			    m.id, m.status, m.respondedAt, u.givenName, u.familyName, u.email, p.phone, p.bloodGroup)
+			    m.id, m.status, m.respondedAt, m.donatedOn, u.givenName, u.familyName, u.email, p.phone, p.bloodGroup)
 			from RequestMatch m
 			join DonorProfile p on p.id = m.donorId
 			join AppUser u on u.id = p.userId

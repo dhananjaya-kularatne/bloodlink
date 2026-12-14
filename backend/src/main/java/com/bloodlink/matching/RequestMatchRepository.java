@@ -26,4 +26,6 @@ public interface RequestMatchRepository extends JpaRepository<RequestMatch, UUID
 			""")
 	Optional<RequestMatch> findOwnMatch(UUID matchId, UUID userId);
 
+	Optional<RequestMatch> findByIdAndRequestId(UUID id, UUID requestId);
+
 }
