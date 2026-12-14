@@ -7,6 +7,6 @@ export function appLinks(roles: string[]): { label: string; to: string }[] {
   if (isHospitalUser(roles)) {
     links.push({ label: 'Blood requests', to: '/requests' }, { label: 'My hospital', to: '/my-hospital' })
   }
-  if (isDonor(roles)) links.push({ label: 'My profile', to: '/profile' })
+  if (isDonor(roles)) links.push({ label: 'Requests for you', to: '/matches' }, { label: 'My profile', to: '/profile' })
   return links
 }

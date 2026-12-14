@@ -4,6 +4,7 @@ import Layout from './components/Layout.tsx'
 import DonorProfilePage from './pages/DonorProfilePage.tsx'
 import HomePage from './pages/HomePage.tsx'
 import HospitalsPage from './pages/HospitalsPage.tsx'
+import MatchesPage from './pages/MatchesPage.tsx'
 import MyHospitalPage from './pages/MyHospitalPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
 import RequestsPage from './pages/RequestsPage.tsx'
@@ -25,6 +26,10 @@ const router = createBrowserRouter([
       {
         path: '/my-hospital',
         element: <RequireRole roles={['hospital_admin', 'hospital_staff']}><MyHospitalPage /></RequireRole>,
+      },
+      {
+        path: '/matches',
+        element: <RequireRole roles={['donor']}><MatchesPage /></RequireRole>,
       },
       {
         path: '/profile',

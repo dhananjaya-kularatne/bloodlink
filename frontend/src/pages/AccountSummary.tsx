@@ -17,7 +17,7 @@ interface Feature {
 
 const DONOR_FEATURES: Feature[] = [
   { icon: 'droplet', title: 'Donor profile', text: 'Your blood group, district and availability.', to: '/profile' },
-  { icon: 'bell', title: 'Requests near you', text: 'Requests you can help with, to accept or decline.' },
+  { icon: 'bell', title: 'Requests for you', text: 'Hospital requests near you that you can help with.', to: '/matches' },
   { icon: 'calendar', title: 'Donation history', text: 'Your confirmed donations and when you can give next.' },
 ]
 
