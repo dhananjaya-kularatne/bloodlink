@@ -15,6 +15,13 @@ export class ApiError extends Error {
   }
 }
 
+/** Drops one field's message once the user edits that field. */
+export function clearFieldError(error: ApiError | null, field: string): ApiError | null {
+  if (!error?.fieldErrors[field]) return error
+  const rest = Object.fromEntries(Object.entries(error.fieldErrors).filter(([name]) => name !== field))
+  return new ApiError(error.status, error.message, rest)
+}
+
 // Anything that is not an API error is a bug, so show a plain message instead of its details.
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error

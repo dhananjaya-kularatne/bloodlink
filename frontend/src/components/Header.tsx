@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router'
 import { useThunderID } from '@thunderid/react'
 import { appLinks } from '../auth/navigation.ts'
+import { goToSignUp } from '../auth/signUp.ts'
 import { useProfile } from '../auth/useProfile.ts'
 import Logo from './Logo.tsx'
 import UserMenu from './UserMenu.tsx'
@@ -14,7 +15,7 @@ const NAV_LINKS = [
 ]
 
 export default function Header() {
-  const { isLoading, isSignedIn, signIn, signUp, signOut } = useThunderID()
+  const { isLoading, isSignedIn, signIn, signOut } = useThunderID()
   const profile = useProfile()
 
   return (
@@ -64,7 +65,7 @@ export default function Header() {
             </button>
             <button
               type="button"
-              onClick={() => signUp()}
+              onClick={goToSignUp}
               className="hidden rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand/30 transition hover:bg-brand-dark sm:block"
             >
               Create an account

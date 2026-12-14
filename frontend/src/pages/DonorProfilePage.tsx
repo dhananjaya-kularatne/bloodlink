@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react'
-import { ApiError, toApiError, useApi } from '../api/client.ts'
+import { ApiError, clearFieldError, toApiError, useApi } from '../api/client.ts'
 import type { BloodGroup, DonorProfile } from '../api/types.ts'
 import { useResource } from '../api/useResource.ts'
 import donorCheckup from '../assets/illustrations/donor-checkup.svg'
@@ -102,6 +102,7 @@ function ProfileForm(props: { profile: DonorProfile | null; available: boolean; 
   const [limits] = useState(() => ({ latestBirth: yearsAgo(16), today: isoDate(new Date()) }))
 
   const fieldError = (name: string) => error?.fieldErrors[name]
+  const edited = (name: string) => setError((current) => clearFieldError(current, name))
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -153,7 +154,10 @@ function ProfileForm(props: { profile: DonorProfile | null; available: boolean; 
                   type="button"
                   role="radio"
                   aria-checked={checked}
-                  onClick={() => setBloodGroup(group.value)}
+                  onClick={() => {
+                    setBloodGroup(group.value)
+                    edited('bloodGroup')
+                  }}
                   className={`rounded-xl py-3 text-lg font-extrabold ring-1 transition ${
                     checked
                       ? 'bg-brand text-white shadow-sm shadow-brand/30 ring-brand'
@@ -177,7 +181,10 @@ function ProfileForm(props: { profile: DonorProfile | null; available: boolean; 
             <select
               id="donor-district"
               value={district}
-              onChange={(event) => setDistrict(event.target.value)}
+              onChange={(event) => {
+                setDistrict(event.target.value)
+                edited('district')
+              }}
               aria-invalid={Boolean(fieldError('district'))}
               className={inputClass}
             >
@@ -196,7 +203,10 @@ function ProfileForm(props: { profile: DonorProfile | null; available: boolean; 
               inputMode="tel"
               autoComplete="tel"
               value={phone}
-              onChange={(event) => setPhone(event.target.value)}
+              onChange={(event) => {
+                setPhone(event.target.value)
+                edited('phone')
+              }}
               placeholder="077 123 4567"
               aria-invalid={Boolean(fieldError('phone'))}
               className={inputClass}
@@ -208,7 +218,10 @@ function ProfileForm(props: { profile: DonorProfile | null; available: boolean; 
               type="date"
               value={dateOfBirth}
               max={limits.latestBirth}
-              onChange={(event) => setDateOfBirth(event.target.value)}
+              onChange={(event) => {
+                setDateOfBirth(event.target.value)
+                edited('dateOfBirth')
+              }}
               aria-invalid={Boolean(fieldError('dateOfBirth'))}
               className={inputClass}
             />
@@ -224,7 +237,10 @@ function ProfileForm(props: { profile: DonorProfile | null; available: boolean; 
               type="date"
               value={lastDonationDate}
               max={limits.today}
-              onChange={(event) => setLastDonationDate(event.target.value)}
+              onChange={(event) => {
+                setLastDonationDate(event.target.value)
+                edited('lastDonationDate')
+              }}
               aria-invalid={Boolean(fieldError('lastDonationDate'))}
               className={inputClass}
             />

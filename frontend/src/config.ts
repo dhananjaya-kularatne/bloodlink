@@ -6,9 +6,13 @@ function required(name: keyof ImportMetaEnv): string {
   return value
 }
 
+const iamBaseUrl = required('VITE_IAM_BASE_URL')
+
 export const config = {
-  iamBaseUrl: required('VITE_IAM_BASE_URL'),
+  iamBaseUrl,
   iamClientId: required('VITE_IAM_CLIENT_ID'),
+  // Choreo IAM's hosted sign-up page for this application.
+  signUpUrl: `${iamBaseUrl}/gate/signup?applicationId=${encodeURIComponent(required('VITE_IAM_APPLICATION_ID'))}`,
   apiBaseUrl: required('VITE_API_BASE_URL'),
   // Scopes decide which user attributes the tokens carry.
   scopes: ['openid', 'profile', 'email', 'roles'],

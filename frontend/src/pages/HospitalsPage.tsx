@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react'
-import { ApiError, toApiError, useApi } from '../api/client.ts'
+import { ApiError, clearFieldError, toApiError, useApi } from '../api/client.ts'
 import type { Hospital, Member } from '../api/types.ts'
 import { useResource } from '../api/useResource.ts'
 import hospitalStaff from '../assets/illustrations/hospital-staff.svg'
@@ -165,7 +165,10 @@ function AddHospitalForm({ onCancel, onAdded }: { onCancel: () => void; onAdded:
             <input
               id="hospital-name"
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              onChange={(event) => {
+                setName(event.target.value)
+                setError((current) => clearFieldError(current, 'name'))
+              }}
               maxLength={200}
               placeholder="e.g. Colombo North Teaching Hospital"
               aria-invalid={Boolean(error?.fieldErrors.name)}
@@ -176,7 +179,10 @@ function AddHospitalForm({ onCancel, onAdded }: { onCancel: () => void; onAdded:
             <select
               id="hospital-district"
               value={district}
-              onChange={(event) => setDistrict(event.target.value)}
+              onChange={(event) => {
+                setDistrict(event.target.value)
+                setError((current) => clearFieldError(current, 'district'))
+              }}
               aria-invalid={Boolean(error?.fieldErrors.district)}
               className={inputClass}
             >

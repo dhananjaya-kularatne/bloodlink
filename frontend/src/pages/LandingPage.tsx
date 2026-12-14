@@ -1,4 +1,5 @@
 import { useThunderID } from '@thunderid/react'
+import { goToSignUp } from '../auth/signUp.ts'
 import donorCheckup from '../assets/illustrations/donor-checkup.svg'
 import hospitalStaff from '../assets/illustrations/hospital-staff.svg'
 import medicalTeam from '../assets/illustrations/medical-team.svg'
@@ -112,7 +113,7 @@ function SectionHeading({ title, light = false }: { title: string; light?: boole
 }
 
 export default function LandingPage() {
-  const { signIn, signUp } = useThunderID()
+  const { signIn } = useThunderID()
 
   return (
     <>
@@ -143,7 +144,7 @@ export default function LandingPage() {
             <div className="mt-9 flex flex-wrap gap-4">
               <button
                 type="button"
-                onClick={() => signUp()}
+                onClick={goToSignUp}
                 className="inline-flex items-center gap-2 rounded-lg bg-brand px-7 py-3.5 font-semibold text-white shadow-lg shadow-brand/25 transition hover:bg-brand-dark"
               >
                 Become a donor
@@ -274,7 +275,7 @@ export default function LandingPage() {
                 </ul>
                 <button
                   type="button"
-                  onClick={() => signUp()}
+                  onClick={goToSignUp}
                   className="mt-8 inline-flex items-center gap-2 rounded-lg bg-brand px-6 py-3 font-semibold text-white transition hover:bg-brand-dark"
                 >
                   Become a donor
@@ -416,7 +417,7 @@ export default function LandingPage() {
             </div>
             <button
               type="button"
-              onClick={() => signUp()}
+              onClick={goToSignUp}
               className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-white px-7 py-3.5 font-bold text-brand shadow-lg transition hover:bg-brand-50"
             >
               Create an account
