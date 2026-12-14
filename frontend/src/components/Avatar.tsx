@@ -1,5 +1,5 @@
 // Palette colours that all pass WCAG AA with white text.
-const AVATAR_COLOURS = ['bg-primary', 'bg-primary-dark', 'bg-success', 'bg-quiet']
+const AVATAR_COLOURS = ['bg-brand', 'bg-brand-dark', 'bg-success', 'bg-info', 'bg-quiet']
 
 function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean)

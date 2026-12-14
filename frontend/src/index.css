@@ -1,32 +1,38 @@
 @import "tailwindcss";
 
 /*
- * Colour palette based on the U.S. Web Design System (USWDS) tokens.
- * Token names in brackets; every text/background pair used meets WCAG AA.
- * https://designsystem.digital.gov/design-tokens/color/system-tokens/
+ * BloodLink theme: a strong blood red on white and soft pink.
+ * Every text/background pair used meets WCAG AA contrast.
+ * Badge colours come from the U.S. Web Design System tokens.
  */
 @theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+
   /* Brand */
-  --color-primary: #005ea2; /* blue-60v */
-  --color-primary-dark: #1a4480; /* blue-warm-70v */
-  --color-primary-light: #d9e8f6; /* blue-10 */
-  --color-brand: #d83933; /* red-50 */
+  --color-brand: #c1121f; /* buttons, links, the red sections */
+  --color-brand-dark: #9b0d17; /* hover, footer */
+  --color-brand-50: #fff5f5; /* page tint behind the hero */
+  --color-brand-100: #fde8e8; /* icon circles, light text on red */
+  --color-brand-200: #f9caca; /* borders on pink */
 
   /* Neutrals */
-  --color-ink: #1b1b1b; /* gray-90 */
-  --color-muted: #565c65; /* gray-cool-60 */
-  --color-page: #f0f0f0; /* gray-5 */
-  --color-line: #dfe1e2; /* gray-cool-10 */
-  --color-field: #71767a; /* gray-cool-50 */
+  --color-ink: #1f1a1c; /* main text */
+  --color-muted: #5f5659; /* secondary text */
+  --color-line: #f1e4e4; /* borders and dividers */
 
   /* States and badges */
-  --color-error: #d54309; /* red-warm-50v */
-  --color-urgent: #b50909; /* red-60v */
-  --color-pending: #ffbe2e; /* gold-20v */
-  --color-success: #008817; /* green-cool-50v */
-  --color-quiet: #3d4551; /* gray-cool-70 */
+  --color-error: #d54309;
+  --color-urgent: #b50909;
+  --color-pending: #ffbe2e;
+  --color-success: #008817;
+  --color-info: #005ea2;
+  --color-quiet: #3d4551;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  @apply bg-page text-ink antialiased;
+  @apply bg-white font-sans text-ink antialiased;
 }
