@@ -1,2 +1,67 @@
-# bloodlink
-Connects hospital blood banks with eligible voluntary donors: compatible matching, privacy-first contact sharing, per-hospital organizations secured by Choreo IAM. Spring Boot + React + PostgreSQL.
+# BloodLink
+
+BloodLink connects hospital blood banks with registered voluntary blood donors. When a hospital urgently needs blood, staff post a request. BloodLink finds donors who are compatible, nearby and eligible, and notifies them in the app. Donors accept or decline. A donor's name and phone number are shared with the hospital only after the donor accepts.
+
+> **Disclaimer:** BloodLink only helps hospitals reach willing donors faster. It does not decide medical eligibility; final eligibility is always decided by medical staff at the time of donation. The project uses demo hospitals and fake donor data only.
+
+## Tech stack
+
+| Layer    | Choice                                                                                   |
+| -------- | ---------------------------------------------------------------------------------------- |
+| Backend  | Java 21, Spring Boot 4, Maven, Spring Web, Spring Data JPA, Bean Validation, Flyway     |
+| Database | PostgreSQL 17 (Docker locally)                                                           |
+| Frontend | React 19, Vite, TypeScript, Tailwind CSS                                                 |
+| Identity | Choreo IAM (OIDC login, roles, sub-organizations for hospitals)                          |
+| Testing  | JUnit 5, Spring Boot Test, Testcontainers                                                |
+
+## Project structure
+
+```
+bloodlink/
+├── backend/             Spring Boot API
+├── frontend/            React app
+├── docker-compose.yml   Local PostgreSQL
+└── .env.example         Configuration template
+```
+
+## Running locally
+
+Prerequisites: Java 21, Node 22, Docker.
+
+1. Copy the configuration template and set your own database password:
+
+   ```sh
+   cp .env.example .env
+   ```
+
+2. Start PostgreSQL:
+
+   ```sh
+   docker compose up -d
+   ```
+
+3. Start the backend (http://localhost:8080):
+
+   ```sh
+   cd backend
+   ./mvnw spring-boot:run        # Windows: mvnw.cmd spring-boot:run
+   ```
+
+4. Start the frontend (http://localhost:5173):
+
+   ```sh
+   cd frontend
+   npm install
+   npm run dev
+   ```
+
+Backend tests start their own PostgreSQL container, so Docker must be running:
+
+```sh
+cd backend
+./mvnw verify
+```
+
+## Status
+
+Work in progress. Login with Choreo IAM, hospital management, donor profiles, matching and request handling are coming in the next milestones.
