@@ -3,22 +3,12 @@ import { ApiError, clearFieldError, toApiError, useApi } from '../api/client.ts'
 import type { BloodGroup, DonorProfile } from '../api/types.ts'
 import { useResource } from '../api/useResource.ts'
 import donorCheckup from '../assets/illustrations/donor-checkup.svg'
+import BloodGroupPicker from '../components/BloodGroupPicker.tsx'
 import Icon from '../components/Icon.tsx'
 import { buttonClass, inputClass } from '../components/styles.ts'
 import { Alert, Card, Field, LoadError, LoadingCards, PageHeader, PageShell } from '../components/ui.tsx'
-import { BLOOD_GROUPS, DISTRICTS } from '../labels.ts'
-
-const DATE_FORMAT: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' }
-
-function isoDate(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-}
-
-// Reads YYYY-MM-DD as a local date, not as midnight UTC.
-function parseDate(value: string): Date {
-  const [year, month, day] = value.split('-').map(Number)
-  return new Date(year, month - 1, day)
-}
+import { formatDate, isoDate, parseDate } from '../dates.ts'
+import { DISTRICTS } from '../labels.ts'
 
 function yearsAgo(years: number): string {
   const date = new Date()
@@ -143,38 +133,16 @@ function ProfileForm(props: { profile: DonorProfile | null; available: boolean; 
           </div>
         )}
 
-        <fieldset>
-          <legend className="text-sm font-semibold">Blood group</legend>
-          <div role="radiogroup" className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-8">
-            {BLOOD_GROUPS.map((group) => {
-              const checked = bloodGroup === group.value
-              return (
-                <button
-                  key={group.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={checked}
-                  onClick={() => {
-                    setBloodGroup(group.value)
-                    edited('bloodGroup')
-                  }}
-                  className={`rounded-xl py-3 text-lg font-extrabold ring-1 transition ${
-                    checked
-                      ? 'bg-brand text-white shadow-sm shadow-brand/30 ring-brand'
-                      : 'bg-white text-ink ring-line hover:bg-brand-50 hover:ring-brand-200'
-                  }`}
-                >
-                  {group.label}
-                </button>
-              )
-            })}
-          </div>
-          {fieldError('bloodGroup') ? (
-            <p className="mt-1.5 text-sm font-medium text-error">Choose your blood group.</p>
-          ) : (
-            <p className="mt-1.5 text-sm text-muted">It is on your donor card or a past blood test.</p>
-          )}
-        </fieldset>
+        <BloodGroupPicker
+          label="Blood group"
+          value={bloodGroup}
+          onChange={(value) => {
+            setBloodGroup(value)
+            edited('bloodGroup')
+          }}
+          error={fieldError('bloodGroup') && 'Choose your blood group.'}
+          hint="It is on your donor card or a past blood test."
+        />
 
         <div className="mt-6 grid gap-5 sm:grid-cols-2">
           <Field label="District" htmlFor="donor-district" error={fieldError('district') && 'Choose your district.'} hint="Where you live or work, so nearby hospitals can reach you.">
@@ -344,7 +312,7 @@ function EligibilityCard({ profile }: { profile: DonorProfile | null }) {
       title: 'Four months between donations',
       text:
         nextDonation && nextDonation > today
-          ? `You can be matched again from ${nextDonation.toLocaleDateString('en-GB', DATE_FORMAT)}.`
+          ? `You can be matched again from ${formatDate(nextDonation)}.`
           : 'You can be matched now.',
     },
     {
