@@ -6,6 +6,7 @@ import HomePage from './pages/HomePage.tsx'
 import HospitalsPage from './pages/HospitalsPage.tsx'
 import MyHospitalPage from './pages/MyHospitalPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
+import SignedUpPage from './pages/SignedUpPage.tsx'
 
 const router = createBrowserRouter([
   {
@@ -24,6 +25,7 @@ const router = createBrowserRouter([
         path: '/profile',
         element: <RequireRole roles={['donor']}><DonorProfilePage /></RequireRole>,
       },
+      { path: '/signed-up', element: <SignedUpPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
