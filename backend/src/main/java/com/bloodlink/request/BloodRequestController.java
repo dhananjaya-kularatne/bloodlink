@@ -1,0 +1,51 @@
+package com.bloodlink.request;
+
+import java.util.List;
+import java.util.UUID;
+
+import com.bloodlink.user.UserService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Blood requests of the signed-in user's own hospital. */
+@RestController
+@RequestMapping("/api/v1/requests")
+@PreAuthorize("hasAnyRole('HOSPITAL_ADMIN', 'HOSPITAL_STAFF')")
+class BloodRequestController {
+
+	private final BloodRequestService requestService;
+
+	private final UserService userService;
+
+	BloodRequestController(BloodRequestService requestService, UserService userService) {
+		this.requestService = requestService;
+		this.userService = userService;
+	}
+
+	@PostMapping
+	@ResponseStatus(HttpStatus.CREATED)
+	BloodRequestResponse create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody NewBloodRequest form) {
+		return BloodRequestResponse.of(requestService.create(userService.syncFromToken(jwt), form));
+	}
+
+	@GetMapping
+	List<BloodRequestResponse> list(@AuthenticationPrincipal Jwt jwt) {
+		return requestService.listOwn(userService.syncFromToken(jwt)).stream().map(BloodRequestResponse::of).toList();
+	}
+
+	@GetMapping("/{id}")
+	BloodRequestResponse get(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+		return BloodRequestResponse.of(requestService.getOwn(userService.syncFromToken(jwt), id));
+	}
+
+}

@@ -1,0 +1,64 @@
+package com.bloodlink.request;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.UUID;
+
+import com.bloodlink.hospital.Hospital;
+import com.bloodlink.hospital.HospitalService;
+import com.bloodlink.user.AppUser;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+public class BloodRequestService {
+
+	private final BloodRequestRepository requests;
+
+	private final HospitalService hospitals;
+
+	private final Clock clock;
+
+	BloodRequestService(BloodRequestRepository requests, HospitalService hospitals, Clock clock) {
+		this.requests = requests;
+		this.hospitals = hospitals;
+		this.clock = clock;
+	}
+
+	/** Posts a request for the user's own hospital; the hospital never comes from the client. */
+	@Transactional
+	public BloodRequest create(AppUser user, NewBloodRequest form) {
+		Hospital hospital = hospitals.hospitalOf(user);
+		if (!hospital.isActive()) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+					"Your hospital is deactivated. Contact the platform admin.");
+		}
+		if (form.neededBy().isBefore(LocalDate.now(clock))) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Needed-by date can't be in the past.");
+		}
+		return requests.save(new BloodRequest(hospital.getId(), user.getId(), form, now()));
+	}
+
+	@Transactional(readOnly = true)
+	public List<BloodRequest> listOwn(AppUser user) {
+		return requests.findByHospitalIdOrderByCreatedAtDesc(hospitals.hospitalOf(user).getId());
+	}
+
+	// Another hospital's request looks the same as a missing one, so IDs reveal nothing.
+	@Transactional(readOnly = true)
+	public BloodRequest getOwn(AppUser user, UUID id) {
+		return requests.findByIdAndHospitalId(id, hospitals.hospitalOf(user).getId())
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Blood request not found."));
+	}
+
+	// PostgreSQL keeps microseconds, so round to match what is stored.
+	private Instant now() {
+		return Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
+	}
+
+}
