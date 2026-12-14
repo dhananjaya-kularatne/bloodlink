@@ -5,6 +5,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 
+import com.bloodlink.user.AppUser;
+import com.bloodlink.user.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,8 +17,11 @@ public class HospitalService {
 
 	private final HospitalRepository hospitals;
 
-	HospitalService(HospitalRepository hospitals) {
+	private final UserService users;
+
+	HospitalService(HospitalRepository hospitals, UserService users) {
 		this.hospitals = hospitals;
+		this.users = users;
 	}
 
 	@Transactional(readOnly = true)
@@ -38,6 +43,23 @@ public class HospitalService {
 		Hospital hospital = get(id);
 		hospital.setActive(active, now());
 		return hospital;
+	}
+
+	@Transactional(readOnly = true)
+	public List<AppUser> members(UUID hospitalId) {
+		get(hospitalId);
+		return users.membersOf(hospitalId);
+	}
+
+	@Transactional
+	public AppUser addMember(UUID hospitalId, String email) {
+		get(hospitalId);
+		return users.linkToHospital(email, hospitalId);
+	}
+
+	@Transactional
+	public void removeMember(UUID hospitalId, UUID userId) {
+		users.unlinkFromHospital(userId, hospitalId);
 	}
 
 	@Transactional(readOnly = true)

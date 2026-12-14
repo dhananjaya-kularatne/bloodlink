@@ -30,6 +30,9 @@ public class AppUser {
 
 	private String familyName;
 
+	// Set by the platform admin for hospital admins and staff; null for everyone else.
+	private UUID hospitalId;
+
 	@Column(nullable = false, updatable = false)
 	private Instant createdAt;
 
@@ -61,6 +64,13 @@ public class AppUser {
 		this.updatedAt = now;
 	}
 
+	void assignHospital(UUID hospitalId, Instant now) {
+		if (!Objects.equals(this.hospitalId, hospitalId)) {
+			this.hospitalId = hospitalId;
+			this.updatedAt = now;
+		}
+	}
+
 	public UUID getId() {
 		return id;
 	}
@@ -79,6 +89,10 @@ public class AppUser {
 
 	public String getFamilyName() {
 		return familyName;
+	}
+
+	public UUID getHospitalId() {
+		return hospitalId;
 	}
 
 	public Instant getCreatedAt() {
