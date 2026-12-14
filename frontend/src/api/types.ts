@@ -69,6 +69,14 @@ export interface MatchedRequest {
   requestStatus: RequestStatus
 }
 
+/** A donation a hospital confirmed, as the donor sees it; the ID is the match's. */
+export interface Donation {
+  id: string
+  hospitalName: string
+  district: District
+  donatedOn: string
+}
+
 /** A matched donor as the hospital sees them. Name, phone and blood group are sent only once the donor accepts. */
 export interface DonorMatch {
   id: string

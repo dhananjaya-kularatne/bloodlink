@@ -1,6 +1,7 @@
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import RequireRole from './auth/RequireRole.tsx'
 import Layout from './components/Layout.tsx'
+import DonationsPage from './pages/DonationsPage.tsx'
 import DonorProfilePage from './pages/DonorProfilePage.tsx'
 import HomePage from './pages/HomePage.tsx'
 import HospitalsPage from './pages/HospitalsPage.tsx'
@@ -35,6 +36,10 @@ const router = createBrowserRouter([
       {
         path: '/matches',
         element: <RequireRole roles={['donor']}><MatchesPage /></RequireRole>,
+      },
+      {
+        path: '/donations',
+        element: <RequireRole roles={['donor']}><DonationsPage /></RequireRole>,
       },
       {
         path: '/profile',
