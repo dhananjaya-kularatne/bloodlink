@@ -29,7 +29,8 @@ export default function Header() {
               <NavLink
                 key={link.to}
                 to={link.to}
-                end
+                // Only the dashboard needs an exact match; /requests stays lit on a request's own page.
+                end={link.to === '/'}
                 className={({ isActive }) =>
                   `rounded-lg px-3.5 py-2 transition ${isActive ? 'bg-brand-50 text-brand' : 'text-ink/80 hover:text-brand'}`
                 }

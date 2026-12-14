@@ -56,7 +56,7 @@ export interface BloodRequest {
 
 export type MatchStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'DONATED'
 
-/** A request as a matched donor sees it; the ID is the match's. */
+/** A request as a matched donor sees it; the ID is the match's. status is the donor's answer, requestStatus the request's. */
 export interface MatchedRequest {
   id: string
   hospitalName: string
@@ -66,4 +66,24 @@ export interface MatchedRequest {
   neededBy: string
   status: MatchStatus
   matchedAt: string
+  requestStatus: RequestStatus
+}
+
+/** A donation a hospital confirmed, as the donor sees it; the ID is the match's. */
+export interface Donation {
+  id: string
+  hospitalName: string
+  district: District
+  donatedOn: string
+}
+
+/** A matched donor as the hospital sees them. Name, phone and blood group are sent only once the donor accepts. */
+export interface DonorMatch {
+  id: string
+  status: MatchStatus
+  respondedAt: string | null
+  donatedOn?: string | null
+  name?: string
+  phone?: string
+  bloodGroup?: BloodGroup
 }
