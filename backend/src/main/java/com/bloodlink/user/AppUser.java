@@ -1,0 +1,92 @@
+package com.bloodlink.user;
+
+import java.time.Instant;
+import java.util.Objects;
+import java.util.UUID;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+/** A person who has signed in to BloodLink, linked to their Choreo IAM identity. */
+@Entity
+@Table(name = "app_user")
+public class AppUser {
+
+	@Id
+	@GeneratedValue(strategy = GenerationType.UUID)
+	private UUID id;
+
+	// The token's sub claim: the user's permanent ID in Choreo IAM.
+	@Column(nullable = false, unique = true, updatable = false)
+	private String iamSubject;
+
+	private String email;
+
+	private String givenName;
+
+	private String familyName;
+
+	@Column(nullable = false, updatable = false)
+	private Instant createdAt;
+
+	@Column(nullable = false)
+	private Instant updatedAt;
+
+	protected AppUser() {
+	}
+
+	AppUser(String iamSubject, IamProfile profile, Instant now) {
+		this.iamSubject = iamSubject;
+		this.email = profile.email();
+		this.givenName = profile.givenName();
+		this.familyName = profile.familyName();
+		this.createdAt = now;
+		this.updatedAt = now;
+	}
+
+	// Keeps name and email in step with Choreo IAM, touching the row only when they change.
+	void updateProfile(IamProfile profile, Instant now) {
+		if (Objects.equals(email, profile.email())
+				&& Objects.equals(givenName, profile.givenName())
+				&& Objects.equals(familyName, profile.familyName())) {
+			return;
+		}
+		this.email = profile.email();
+		this.givenName = profile.givenName();
+		this.familyName = profile.familyName();
+		this.updatedAt = now;
+	}
+
+	public UUID getId() {
+		return id;
+	}
+
+	public String getIamSubject() {
+		return iamSubject;
+	}
+
+	public String getEmail() {
+		return email;
+	}
+
+	public String getGivenName() {
+		return givenName;
+	}
+
+	public String getFamilyName() {
+		return familyName;
+	}
+
+	public Instant getCreatedAt() {
+		return createdAt;
+	}
+
+	public Instant getUpdatedAt() {
+		return updatedAt;
+	}
+
+}
