@@ -52,6 +52,18 @@ class BloodCompatibilityTest {
 	}
 
 	@Test
+	void recipientsOfIsTheTableReadTheOtherWay() {
+		for (BloodGroup donor : BloodGroup.values()) {
+			for (BloodGroup patient : BloodGroup.values()) {
+				assertThat(BloodCompatibility.recipientsOf(donor).contains(patient)).as("%s to %s", donor, patient)
+						.isEqualTo(BloodCompatibility.canDonate(donor, patient));
+			}
+		}
+		assertThat(BloodCompatibility.recipientsOf(O_NEG)).hasSize(BloodGroup.values().length);
+		assertThat(BloodCompatibility.recipientsOf(AB_POS)).containsExactly(AB_POS);
+	}
+
+	@Test
 	void tableCoversEveryGroup() {
 		assertThat(table()).hasSize(BloodGroup.values().length);
 	}

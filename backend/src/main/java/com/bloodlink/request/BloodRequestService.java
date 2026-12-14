@@ -26,13 +26,16 @@ public class BloodRequestService {
 
 	private final DonorMatcher matcher;
 
+	private final RequestExpiry expiry;
+
 	private final Clock clock;
 
 	BloodRequestService(BloodRequestRepository requests, HospitalService hospitals, DonorMatcher matcher,
-			Clock clock) {
+			RequestExpiry expiry, Clock clock) {
 		this.requests = requests;
 		this.hospitals = hospitals;
 		this.matcher = matcher;
+		this.expiry = expiry;
 		this.clock = clock;
 	}
 
@@ -55,25 +58,44 @@ public class BloodRequestService {
 		return BloodRequestResponse.of(request, matched);
 	}
 
-	@Transactional(readOnly = true)
+	// Not read-only: overdue requests are marked expired first.
+	@Transactional
 	public List<BloodRequestResponse> listOwn(AppUser user) {
+		expiry.expireOverdue();
 		List<BloodRequest> own = requests.findByHospitalIdOrderByCreatedAtDesc(hospitals.hospitalOf(user).getId());
 		Map<UUID, Integer> counts = matcher.matchCounts(own.stream().map(BloodRequest::getId).toList());
 		return own.stream().map(request -> BloodRequestResponse.of(request, counts.get(request.getId()))).toList();
 	}
 
 	// Another hospital's request looks the same as a missing one, so IDs reveal nothing.
-	@Transactional(readOnly = true)
+	@Transactional
 	public BloodRequestResponse getOwn(AppUser user, UUID id) {
-		BloodRequest request = requests.findByIdAndHospitalId(id, hospitals.hospitalOf(user).getId())
+		return BloodRequestResponse.of(ownRequest(user, id), matcher.matchCounts(List.of(id)).get(id));
+	}
+
+	BloodRequest ownRequest(AppUser user, UUID id) {
+		expiry.expireOverdue();
+		return requests.findByIdAndHospitalId(id, hospitals.hospitalOf(user).getId())
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Blood request not found."));
-		return BloodRequestResponse.of(request, matcher.matchCounts(List.of(id)).get(id));
+	}
+
+	/** The donors matched to one of the user's own hospital's requests; contact details only after acceptance. */
+	@Transactional
+	public List<DonorMatchView> matchedDonors(AppUser user, UUID requestId) {
+		ownRequest(user, requestId);
+		return requests.findMatchContacts(requestId).stream().map(MatchContactRow::toView).toList();
 	}
 
 	/** The requests this donor was matched to; empty if they have no profile yet. */
-	@Transactional(readOnly = true)
+	@Transactional
 	public List<MatchedRequestResponse> matchesOf(AppUser donor) {
+		expiry.expireOverdue();
 		return requests.findMatchesOfDonor(donor.getId());
+	}
+
+	@Transactional(readOnly = true)
+	public List<DonationResponse> donationsOf(AppUser donor) {
+		return requests.findDonationsOf(donor.getId());
 	}
 
 	// PostgreSQL keeps microseconds, so round to match what is stored.

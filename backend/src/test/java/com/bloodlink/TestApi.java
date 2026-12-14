@@ -40,13 +40,18 @@ public final class TestApi {
 
 	public static void saveDonorProfile(MockMvc mvc, RequestPostProcessor donor, String bloodGroup, String district,
 			LocalDate dateOfBirth, LocalDate lastDonationDate, boolean available) throws Exception {
+		saveDonorProfile(mvc, donor, bloodGroup, district, dateOfBirth, lastDonationDate, available, "0771234567");
+	}
+
+	public static void saveDonorProfile(MockMvc mvc, RequestPostProcessor donor, String bloodGroup, String district,
+			LocalDate dateOfBirth, LocalDate lastDonationDate, boolean available, String phone) throws Exception {
 		String lastDonation = lastDonationDate == null ? "null" : "\"" + lastDonationDate + "\"";
 		mvc.perform(put("/api/v1/donors/me").with(donor)
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""
-						{"bloodGroup": "%s", "district": "%s", "phone": "0771234567",
+						{"bloodGroup": "%s", "district": "%s", "phone": "%s",
 						 "dateOfBirth": "%s", "lastDonationDate": %s, "available": %s}
-						""".formatted(bloodGroup, district, dateOfBirth, lastDonation, available)))
+						""".formatted(bloodGroup, district, phone, dateOfBirth, lastDonation, available)))
 				.andExpect(status().isOk());
 	}
 

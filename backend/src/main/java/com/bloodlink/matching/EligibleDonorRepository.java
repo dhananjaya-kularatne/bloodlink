@@ -3,6 +3,7 @@ package com.bloodlink.matching;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import com.bloodlink.common.BloodGroup;
@@ -25,5 +26,31 @@ interface EligibleDonorRepository extends Repository<DonorProfile, UUID> {
 			""")
 	List<UUID> findEligible(Collection<BloodGroup> groups, District district, LocalDate lastDonatedOnOrBefore,
 			LocalDate bornOnOrBefore, LocalDate bornAfter);
+
+	/** The same rules for one donor; empty if they don't pass (the district is checked per request). */
+	@Query("""
+			select p from DonorProfile p
+			where p.id = :id
+			  and p.available = true
+			  and (p.lastDonationDate is null or p.lastDonationDate <= :lastDonatedOnOrBefore)
+			  and p.dateOfBirth <= :bornOnOrBefore
+			  and p.dateOfBirth > :bornAfter
+			""")
+	Optional<DonorProfile> findIfEligible(UUID id, LocalDate lastDonatedOnOrBefore, LocalDate bornOnOrBefore,
+			LocalDate bornAfter);
+
+	/** Open, not yet overdue requests of active hospitals in the district that this donor isn't matched to. */
+	@Query("""
+			select r.id from BloodRequest r
+			join Hospital h on h.id = r.hospitalId
+			where r.status = com.bloodlink.request.RequestStatus.OPEN
+			  and r.neededBy >= :today
+			  and h.active = true
+			  and h.district = :district
+			  and r.bloodGroup in :patientGroups
+			  and not exists (select m from RequestMatch m where m.requestId = r.id and m.donorId = :donorId)
+			""")
+	List<UUID> findOpenRequestsFor(UUID donorId, District district, Collection<BloodGroup> patientGroups,
+			LocalDate today);
 
 }

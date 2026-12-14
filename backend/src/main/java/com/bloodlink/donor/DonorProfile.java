@@ -77,6 +77,14 @@ public class DonorProfile {
 		}
 	}
 
+	// Never moves the date back, so an older donation confirmed late can't shorten the wait.
+	void recordDonation(LocalDate day, Instant now) {
+		if (lastDonationDate == null || day.isAfter(lastDonationDate)) {
+			this.lastDonationDate = day;
+			this.updatedAt = now;
+		}
+	}
+
 	public UUID getId() {
 		return id;
 	}

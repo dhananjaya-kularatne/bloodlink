@@ -4,7 +4,9 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.UUID;
 
+import com.bloodlink.matching.DonorMatcher;
 import com.bloodlink.user.AppUser;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -20,10 +22,13 @@ public class DonorService {
 
 	private final DonorProfileRepository profiles;
 
+	private final DonorMatcher matcher;
+
 	private final Clock clock;
 
-	DonorService(DonorProfileRepository profiles, Clock clock) {
+	DonorService(DonorProfileRepository profiles, DonorMatcher matcher, Clock clock) {
 		this.profiles = profiles;
+		this.matcher = matcher;
 		this.clock = clock;
 	}
 
@@ -34,21 +39,30 @@ public class DonorService {
 						"You have not created a donor profile yet."));
 	}
 
-	/** Creates the donor's profile, or replaces its details if it exists. */
+	/** Creates the donor's profile, or replaces its details if it exists, then brings their matches up to date. */
 	@Transactional
 	public DonorProfile save(AppUser user, DonorProfileRequest request) {
 		checkDates(request);
 		DonorProfile profile = profiles.findByUserId(user.getId())
 				.orElseGet(() -> new DonorProfile(user.getId(), now()));
 		profile.update(request, normalisePhone(request.phone()), now());
-		return profiles.save(profile);
+		DonorProfile saved = profiles.save(profile);
+		matcher.refreshMatches(saved.getId());
+		return saved;
 	}
 
 	@Transactional
 	public DonorProfile setAvailable(AppUser user, boolean available) {
 		DonorProfile profile = profileOf(user);
 		profile.setAvailable(available, now());
+		matcher.refreshMatches(profile.getId());
 		return profile;
+	}
+
+	/** Sets the donor's last donation date when a hospital confirms a donation. */
+	@Transactional
+	public void recordDonation(UUID donorProfileId, LocalDate day) {
+		profiles.findById(donorProfileId).orElseThrow().recordDonation(day, now());
 	}
 
 	// Matching applies the 18 to 60 rule; this only catches impossible dates.

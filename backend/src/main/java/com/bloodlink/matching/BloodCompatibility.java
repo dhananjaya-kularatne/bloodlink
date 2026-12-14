@@ -41,6 +41,17 @@ public final class BloodCompatibility {
 		return Collections.unmodifiableSet(DONORS_FOR.get(patient));
 	}
 
+	/** The patient groups a donor of this group can give red cells to. */
+	public static Set<BloodGroup> recipientsOf(BloodGroup donor) {
+		Set<BloodGroup> recipients = EnumSet.noneOf(BloodGroup.class);
+		DONORS_FOR.forEach((patient, donors) -> {
+			if (donors.contains(donor)) {
+				recipients.add(patient);
+			}
+		});
+		return Collections.unmodifiableSet(recipients);
+	}
+
 	public static boolean canDonate(BloodGroup donor, BloodGroup patient) {
 		return DONORS_FOR.get(patient).contains(donor);
 	}
