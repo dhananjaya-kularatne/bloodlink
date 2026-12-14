@@ -6,6 +6,14 @@ export interface Profile {
   familyName: string
   email: string
   displayName: string
+  roles: string[]
+}
+
+/** The roles claim may arrive as a list or as one space- or comma-separated string. */
+function readRoles(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map(String)
+  if (typeof value === 'string') return value.split(/[\s,]+/).filter(Boolean)
+  return []
 }
 
 /** Reads the signed-in user's name and email from the ID token. */
@@ -24,7 +32,8 @@ export function useProfile(): Profile | null {
         const familyName = String(claims.family_name ?? '')
         const email = String(claims.email ?? '')
         const displayName = `${givenName} ${familyName}`.trim() || email
-        setProfile({ givenName, familyName, email, displayName })
+        const roles = readRoles(claims.roles)
+        setProfile({ givenName, familyName, email, displayName, roles })
       })
       .catch(() => {
         if (!cancelled) setProfile(null)
