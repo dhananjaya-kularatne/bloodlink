@@ -62,6 +62,31 @@ public class HospitalService {
 		users.unlinkFromHospital(userId, hospitalId);
 	}
 
+	/** The hospital a hospital admin or staff member is linked to. */
+	@Transactional(readOnly = true)
+	public Hospital hospitalOf(AppUser user) {
+		if (user.getHospitalId() == null) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+					"Your account is not linked to a hospital yet. Ask the platform admin to link it.");
+		}
+		return get(user.getHospitalId());
+	}
+
+	@Transactional
+	public Hospital updateOwn(AppUser user, HospitalRequest request) {
+		Hospital hospital = hospitalOf(user);
+		if (!hospital.isActive()) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+					"Your hospital is deactivated. Contact the platform admin.");
+		}
+		String name = request.name().strip();
+		if (hospitals.existsByNameIgnoreCaseAndIdNot(name, hospital.getId())) {
+			throw nameTaken();
+		}
+		hospital.updateDetails(name, request.district(), now());
+		return hospital;
+	}
+
 	@Transactional(readOnly = true)
 	public Hospital get(UUID id) {
 		return hospitals.findById(id)
