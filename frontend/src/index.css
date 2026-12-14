@@ -1,1 +1,32 @@
 @import "tailwindcss";
+
+/*
+ * Colour palette based on the U.S. Web Design System (USWDS) tokens.
+ * Token names in brackets; every text/background pair used meets WCAG AA.
+ * https://designsystem.digital.gov/design-tokens/color/system-tokens/
+ */
+@theme {
+  /* Brand */
+  --color-primary: #005ea2; /* blue-60v */
+  --color-primary-dark: #1a4480; /* blue-warm-70v */
+  --color-primary-light: #d9e8f6; /* blue-10 */
+  --color-brand: #d83933; /* red-50 */
+
+  /* Neutrals */
+  --color-ink: #1b1b1b; /* gray-90 */
+  --color-muted: #565c65; /* gray-cool-60 */
+  --color-page: #f0f0f0; /* gray-5 */
+  --color-line: #dfe1e2; /* gray-cool-10 */
+  --color-field: #71767a; /* gray-cool-50 */
+
+  /* States and badges */
+  --color-error: #d54309; /* red-warm-50v */
+  --color-urgent: #b50909; /* red-60v */
+  --color-pending: #ffbe2e; /* gold-20v */
+  --color-success: #008817; /* green-cool-50v */
+  --color-quiet: #3d4551; /* gray-cool-70 */
+}
+
+body {
+  @apply bg-page text-ink antialiased;
+}
