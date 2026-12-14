@@ -61,7 +61,8 @@ class MeControllerTest {
 	void userWithoutRolesIsDonor() throws Exception {
 		mvc.perform(get("/api/v1/me").with(token("donor-1", "Nimal", "Perera", null)))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.roles", contains("donor")));
+				.andExpect(jsonPath("$.roles", contains("donor")))
+				.andExpect(jsonPath("$.hospitalId").doesNotExist());
 	}
 
 	@Test
