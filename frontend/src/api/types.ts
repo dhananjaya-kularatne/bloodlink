@@ -1,0 +1,39 @@
+// Shapes of the JSON the BloodLink API sends and receives.
+
+export type BloodGroup = 'O_NEG' | 'O_POS' | 'A_NEG' | 'A_POS' | 'B_NEG' | 'B_POS' | 'AB_NEG' | 'AB_POS'
+
+export type District = string
+
+export interface Me {
+  id: string
+  email: string | null
+  givenName: string | null
+  familyName: string | null
+  roles: string[]
+  hospitalId: string | null
+}
+
+export interface Hospital {
+  id: string
+  name: string
+  district: District
+  active: boolean
+  createdAt: string
+}
+
+export interface Member {
+  id: string
+  email: string | null
+  givenName: string | null
+  familyName: string | null
+}
+
+export interface DonorProfile {
+  bloodGroup: BloodGroup
+  district: District
+  phone: string
+  dateOfBirth: string
+  lastDonationDate: string | null
+  available: boolean
+  updatedAt: string
+}

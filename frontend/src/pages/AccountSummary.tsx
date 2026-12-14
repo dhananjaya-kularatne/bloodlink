@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { useThunderID } from '@thunderid/react'
 import type { ApiError } from '../api/client.ts'
-import { useMe } from '../api/useMe.ts'
+import type { Me } from '../api/types.ts'
+import { useResource } from '../api/useResource.ts'
 import { roleLabel } from '../auth/roles.ts'
 import Avatar from '../components/Avatar.tsx'
 import Icon, { type IconName } from '../components/Icon.tsx'
@@ -88,12 +89,12 @@ function ErrorState({ error, onRetry }: { error: ApiError; onRetry: () => void }
 }
 
 export default function AccountSummary() {
-  const result = useMe()
+  const { state, reload } = useResource<Me>('/me')
 
-  if (result.status === 'loading') return <LoadingState />
-  if (result.status === 'error') return <ErrorState error={result.error} onRetry={result.retry} />
+  if (state.status === 'loading') return <LoadingState />
+  if (state.status === 'error') return <ErrorState error={state.error} onRetry={reload} />
 
-  const { me } = result
+  const me = state.data
   const displayName = [me.givenName, me.familyName].filter(Boolean).join(' ') || me.email || 'BloodLink user'
   const details = [
     { label: 'Name', value: displayName },
