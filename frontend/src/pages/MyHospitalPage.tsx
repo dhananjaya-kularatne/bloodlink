@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react'
-import { ApiError, toApiError, useApi } from '../api/client.ts'
+import { ApiError, clearFieldError, toApiError, useApi } from '../api/client.ts'
 import type { Hospital } from '../api/types.ts'
 import { useResource } from '../api/useResource.ts'
 import { useProfile } from '../auth/useProfile.ts'
@@ -164,7 +164,10 @@ function EditHospitalForm(props: { hospital: Hospital; onCancel: () => void; onS
             <input
               id="edit-name"
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              onChange={(event) => {
+                setName(event.target.value)
+                setError((current) => clearFieldError(current, 'name'))
+              }}
               maxLength={200}
               aria-invalid={Boolean(error?.fieldErrors.name)}
               className={inputClass}
