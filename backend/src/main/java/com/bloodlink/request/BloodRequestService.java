@@ -70,6 +70,12 @@ public class BloodRequestService {
 		return BloodRequestResponse.of(request, matcher.matchCounts(List.of(id)).get(id));
 	}
 
+	/** The requests this donor was matched to; empty if they have no profile yet. */
+	@Transactional(readOnly = true)
+	public List<MatchedRequestResponse> matchesOf(AppUser donor) {
+		return requests.findMatchesOfDonor(donor.getId());
+	}
+
 	// PostgreSQL keeps microseconds, so round to match what is stored.
 	private Instant now() {
 		return Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
