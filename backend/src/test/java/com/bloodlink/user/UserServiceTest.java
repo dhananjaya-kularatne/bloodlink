@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.test.context.ActiveProfiles;
 
@@ -24,9 +25,13 @@ class UserServiceTest {
 	@Autowired
 	private AppUserRepository users;
 
+	@Autowired
+	private JdbcTemplate jdbc;
+
+	// CASCADE also clears rows that point at users, such as donor profiles left by other test classes.
 	@BeforeEach
-	void emptyTable() {
-		users.deleteAll();
+	void emptyTables() {
+		jdbc.execute("TRUNCATE hospital, app_user CASCADE");
 	}
 
 	@Test

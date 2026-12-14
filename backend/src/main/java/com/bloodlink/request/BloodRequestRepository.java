@@ -1,0 +1,30 @@
+package com.bloodlink.request;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
+interface BloodRequestRepository extends JpaRepository<BloodRequest, UUID> {
+
+	List<BloodRequest> findByHospitalIdOrderByCreatedAtDesc(UUID hospitalId);
+
+	// Looking up by both IDs keeps one hospital from reading another's request.
+	Optional<BloodRequest> findByIdAndHospitalId(UUID id, UUID hospitalId);
+
+	/** The requests a donor was matched to, found from their own user ID, newest first. */
+	@Query("""
+			select new com.bloodlink.request.MatchedRequestResponse(
+			    m.id, h.name, h.district, r.bloodGroup, r.urgency, r.neededBy, m.status, m.createdAt)
+			from RequestMatch m
+			join DonorProfile p on p.id = m.donorId
+			join BloodRequest r on r.id = m.requestId
+			join Hospital h on h.id = r.hospitalId
+			where p.userId = :userId
+			order by m.createdAt desc
+			""")
+	List<MatchedRequestResponse> findMatchesOfDonor(UUID userId);
+
+}
