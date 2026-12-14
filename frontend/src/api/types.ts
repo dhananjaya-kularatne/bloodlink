@@ -68,3 +68,14 @@ export interface MatchedRequest {
   matchedAt: string
   requestStatus: RequestStatus
 }
+
+/** A matched donor as the hospital sees them. Name, phone and blood group are sent only once the donor accepts. */
+export interface DonorMatch {
+  id: string
+  status: MatchStatus
+  respondedAt: string | null
+  donatedOn?: string | null
+  name?: string
+  phone?: string
+  bloodGroup?: BloodGroup
+}

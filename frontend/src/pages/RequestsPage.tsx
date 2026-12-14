@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react'
+import { Link } from 'react-router'
 import { ApiError, clearFieldError, toApiError, useApi } from '../api/client.ts'
-import type { BloodGroup, BloodRequest, RequestStatus, Urgency } from '../api/types.ts'
+import type { BloodGroup, BloodRequest, Urgency } from '../api/types.ts'
 import { useResource } from '../api/useResource.ts'
 import { useProfile } from '../auth/useProfile.ts'
 import BloodGroupPicker from '../components/BloodGroupPicker.tsx'
@@ -9,18 +10,7 @@ import { buttonClass, inputClass } from '../components/styles.ts'
 import { Alert, Card, Field, LoadError, LoadingCards, MessagePanel, PageHeader, PageShell } from '../components/ui.tsx'
 import { formatDate, isoDate } from '../dates.ts'
 import { bloodGroupLabel } from '../labels.ts'
-
-const STATUS_STYLES: Record<RequestStatus, { label: string; className: string }> = {
-  OPEN: { label: 'Open', className: 'bg-info/10 text-info' },
-  FULFILLED: { label: 'Fulfilled', className: 'bg-success/10 text-success' },
-  CANCELLED: { label: 'Cancelled', className: 'bg-quiet/10 text-quiet' },
-  EXPIRED: { label: 'Expired', className: 'bg-quiet/10 text-quiet' },
-}
-
-function matchedText(count: number): string {
-  if (count === 0) return 'No eligible donors yet'
-  return count === 1 ? '1 donor matched' : `${count} donors matched`
-}
+import { matchedText, REQUEST_STATUS_STYLES, requestTitle } from '../requests.ts'
 
 /** Hospital admins and staff: post blood requests and follow their own hospital's requests. */
 export default function RequestsPage() {
@@ -139,17 +129,18 @@ export default function RequestsPage() {
 }
 
 function RequestCard({ request }: { request: BloodRequest }) {
-  const status = STATUS_STYLES[request.status]
+  const status = REQUEST_STATUS_STYLES[request.status]
   return (
-    <article className="flex gap-5 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-line">
+    <Link
+      to={`/requests/${request.id}`}
+      className="group flex gap-5 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-md hover:ring-brand-200"
+    >
       <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-2xl font-extrabold text-brand ring-1 ring-brand-200">
         {bloodGroupLabel(request.bloodGroup)}
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="font-bold">
-            {request.unitsNeeded} {request.unitsNeeded === 1 ? 'unit' : 'units'} of {bloodGroupLabel(request.bloodGroup)}
-          </h3>
+          <h3 className="font-bold">{requestTitle(request)}</h3>
           {request.urgency === 'URGENT' && (
             <span className="rounded-full bg-urgent px-2.5 py-0.5 text-xs font-semibold text-white">Urgent</span>
           )}
@@ -170,7 +161,8 @@ function RequestCard({ request }: { request: BloodRequest }) {
           <span className="font-normal text-muted">· posted {formatDate(new Date(request.createdAt))}</span>
         </p>
       </div>
-    </article>
+      <Icon name="arrowRight" className="size-5 shrink-0 self-center text-muted transition group-hover:translate-x-0.5 group-hover:text-brand" />
+    </Link>
   )
 }
 
