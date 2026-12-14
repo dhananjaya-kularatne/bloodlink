@@ -35,17 +35,17 @@ class BloodRequestController {
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	BloodRequestResponse create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody NewBloodRequest form) {
-		return BloodRequestResponse.of(requestService.create(userService.syncFromToken(jwt), form));
+		return requestService.create(userService.syncFromToken(jwt), form);
 	}
 
 	@GetMapping
 	List<BloodRequestResponse> list(@AuthenticationPrincipal Jwt jwt) {
-		return requestService.listOwn(userService.syncFromToken(jwt)).stream().map(BloodRequestResponse::of).toList();
+		return requestService.listOwn(userService.syncFromToken(jwt));
 	}
 
 	@GetMapping("/{id}")
 	BloodRequestResponse get(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-		return BloodRequestResponse.of(requestService.getOwn(userService.syncFromToken(jwt), id));
+		return requestService.getOwn(userService.syncFromToken(jwt), id);
 	}
 
 }
