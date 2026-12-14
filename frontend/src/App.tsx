@@ -1,12 +1,18 @@
-function App() {
-  return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-2 p-6 text-center">
-      <h1 className="text-4xl font-bold text-brand">BloodLink</h1>
-      <p className="text-muted">
-        Connecting hospital blood banks with willing donors.
-      </p>
-    </main>
-  )
-}
+import { createBrowserRouter, RouterProvider } from 'react-router'
+import Layout from './components/Layout.tsx'
+import HomePage from './pages/HomePage.tsx'
+import NotFoundPage from './pages/NotFoundPage.tsx'
 
-export default App
+const router = createBrowserRouter([
+  {
+    element: <Layout />,
+    children: [
+      { path: '/', element: <HomePage /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+])
+
+export default function App() {
+  return <RouterProvider router={router} />
+}
