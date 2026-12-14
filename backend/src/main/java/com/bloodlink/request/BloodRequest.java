@@ -71,6 +71,10 @@ public class BloodRequest {
 		this.updatedAt = now;
 	}
 
+	public boolean isOpen() {
+		return status == RequestStatus.OPEN;
+	}
+
 	public UUID getId() {
 		return id;
 	}

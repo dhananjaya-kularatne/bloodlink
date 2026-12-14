@@ -20,7 +20,7 @@ interface BloodRequestRepository extends JpaRepository<BloodRequest, UUID> {
 	/** The requests a donor was matched to, found from their own user ID, newest first. */
 	@Query("""
 			select new com.bloodlink.request.MatchedRequestResponse(
-			    m.id, h.name, h.district, r.bloodGroup, r.urgency, r.neededBy, m.status, m.createdAt)
+			    m.id, h.name, h.district, r.bloodGroup, r.urgency, r.neededBy, m.status, m.createdAt, r.status)
 			from RequestMatch m
 			join DonorProfile p on p.id = m.donorId
 			join BloodRequest r on r.id = m.requestId

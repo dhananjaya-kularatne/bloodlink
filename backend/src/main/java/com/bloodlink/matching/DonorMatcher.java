@@ -23,7 +23,7 @@ public class DonorMatcher {
 
 	static final int MAX_AGE = 60;
 
-	static final int MONTHS_BETWEEN_DONATIONS = 4;
+	public static final int MONTHS_BETWEEN_DONATIONS = 4;
 
 	private final EligibleDonorRepository donors;
 

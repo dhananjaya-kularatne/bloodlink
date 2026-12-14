@@ -47,6 +47,12 @@ public class RequestMatch {
 		this.createdAt = now;
 	}
 
+	/** Records the donor's answer to a pending match. */
+	public void respond(boolean accept, Instant now) {
+		this.status = accept ? MatchStatus.ACCEPTED : MatchStatus.DECLINED;
+		this.respondedAt = now;
+	}
+
 	public UUID getId() {
 		return id;
 	}
