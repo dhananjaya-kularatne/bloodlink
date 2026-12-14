@@ -1,8 +1,7 @@
 import { useThunderID } from '@thunderid/react'
 import { useProfile } from '../auth/useProfile.ts'
-import { roleLabel } from '../auth/roles.ts'
-import Avatar from './Avatar.tsx'
 import Logo from './Logo.tsx'
+import UserMenu from './UserMenu.tsx'
 
 const NAV_LINKS = [
   { label: 'Home', href: '/#top' },
@@ -34,24 +33,7 @@ export default function Header() {
         {isLoading ? (
           <span className="w-48" />
         ) : isSignedIn ? (
-          <div className="flex items-center gap-5">
-            {profile && (
-              <div className="flex items-center gap-3">
-                <Avatar name={profile.displayName} />
-                <div className="hidden leading-tight sm:block">
-                  <p className="text-sm font-semibold">{profile.displayName}</p>
-                  <p className="text-xs text-muted">{roleLabel(profile.roles)}</p>
-                </div>
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={() => signOut()}
-              className="rounded-lg border border-brand px-4 py-2 text-sm font-semibold text-brand transition hover:bg-brand-50"
-            >
-              Sign out
-            </button>
-          </div>
+          profile && <UserMenu profile={profile} onSignOut={() => signOut()} />
         ) : (
           <div className="flex items-center gap-3">
             <button
