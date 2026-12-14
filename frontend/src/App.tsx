@@ -6,6 +6,7 @@ import HomePage from './pages/HomePage.tsx'
 import HospitalsPage from './pages/HospitalsPage.tsx'
 import MyHospitalPage from './pages/MyHospitalPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
+import RequestsPage from './pages/RequestsPage.tsx'
 import SignedUpPage from './pages/SignedUpPage.tsx'
 
 const router = createBrowserRouter([
@@ -16,6 +17,10 @@ const router = createBrowserRouter([
       {
         path: '/hospitals',
         element: <RequireRole roles={['platform_admin']}><HospitalsPage /></RequireRole>,
+      },
+      {
+        path: '/requests',
+        element: <RequireRole roles={['hospital_admin', 'hospital_staff']}><RequestsPage /></RequireRole>,
       },
       {
         path: '/my-hospital',

@@ -37,3 +37,19 @@ export interface DonorProfile {
   available: boolean
   updatedAt: string
 }
+
+export type Urgency = 'NORMAL' | 'URGENT'
+
+export type RequestStatus = 'OPEN' | 'FULFILLED' | 'CANCELLED' | 'EXPIRED'
+
+export interface BloodRequest {
+  id: string
+  bloodGroup: BloodGroup
+  unitsNeeded: number
+  urgency: Urgency
+  neededBy: string
+  notes: string | null
+  status: RequestStatus
+  createdAt: string
+  matchedDonors: number
+}

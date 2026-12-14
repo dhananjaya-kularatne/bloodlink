@@ -23,7 +23,7 @@ const DONOR_FEATURES: Feature[] = [
 
 const HOSPITAL_FEATURES: Feature[] = [
   { icon: 'hospital', title: 'My hospital', text: 'Your hospital’s details and district.', to: '/my-hospital' },
-  { icon: 'clipboard', title: 'Blood requests', text: 'Post requests and follow them until they are fulfilled.' },
+  { icon: 'clipboard', title: 'Blood requests', text: 'Post requests and see how many donors were matched.', to: '/requests' },
   { icon: 'users', title: 'Donor responses', text: 'See who accepted and contact them directly.' },
 ]
 
