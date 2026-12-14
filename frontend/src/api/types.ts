@@ -37,3 +37,33 @@ export interface DonorProfile {
   available: boolean
   updatedAt: string
 }
+
+export type Urgency = 'NORMAL' | 'URGENT'
+
+export type RequestStatus = 'OPEN' | 'FULFILLED' | 'CANCELLED' | 'EXPIRED'
+
+export interface BloodRequest {
+  id: string
+  bloodGroup: BloodGroup
+  unitsNeeded: number
+  urgency: Urgency
+  neededBy: string
+  notes: string | null
+  status: RequestStatus
+  createdAt: string
+  matchedDonors: number
+}
+
+export type MatchStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'DONATED'
+
+/** A request as a matched donor sees it; the ID is the match's. */
+export interface MatchedRequest {
+  id: string
+  hospitalName: string
+  district: District
+  bloodGroup: BloodGroup
+  urgency: Urgency
+  neededBy: string
+  status: MatchStatus
+  matchedAt: string
+}

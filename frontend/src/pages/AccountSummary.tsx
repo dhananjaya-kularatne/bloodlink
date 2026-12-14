@@ -17,13 +17,13 @@ interface Feature {
 
 const DONOR_FEATURES: Feature[] = [
   { icon: 'droplet', title: 'Donor profile', text: 'Your blood group, district and availability.', to: '/profile' },
-  { icon: 'bell', title: 'Requests near you', text: 'Requests you can help with, to accept or decline.' },
+  { icon: 'bell', title: 'Requests for you', text: 'Hospital requests near you that you can help with.', to: '/matches' },
   { icon: 'calendar', title: 'Donation history', text: 'Your confirmed donations and when you can give next.' },
 ]
 
 const HOSPITAL_FEATURES: Feature[] = [
   { icon: 'hospital', title: 'My hospital', text: 'Your hospital’s details and district.', to: '/my-hospital' },
-  { icon: 'clipboard', title: 'Blood requests', text: 'Post requests and follow them until they are fulfilled.' },
+  { icon: 'clipboard', title: 'Blood requests', text: 'Post requests and see how many donors were matched.', to: '/requests' },
   { icon: 'users', title: 'Donor responses', text: 'See who accepted and contact them directly.' },
 ]
 
