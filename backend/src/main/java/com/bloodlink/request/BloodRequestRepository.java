@@ -30,6 +30,18 @@ interface BloodRequestRepository extends JpaRepository<BloodRequest, UUID> {
 			""")
 	List<MatchedRequestResponse> findMatchesOfDonor(UUID userId);
 
+	/** The donors matched to one request, with contact details that only accepted matches may show. */
+	@Query("""
+			select new com.bloodlink.request.MatchContactRow(
+			    m.id, m.status, m.respondedAt, u.givenName, u.familyName, u.email, p.phone, p.bloodGroup)
+			from RequestMatch m
+			join DonorProfile p on p.id = m.donorId
+			join AppUser u on u.id = p.userId
+			where m.requestId = :requestId
+			order by m.createdAt, m.id
+			""")
+	List<MatchContactRow> findMatchContacts(UUID requestId);
+
 	/** Marks open requests whose needed-by date is before today as expired. Returns how many changed. */
 	@Modifying(flushAutomatically = true, clearAutomatically = true)
 	@Query("""

@@ -76,6 +76,13 @@ public class BloodRequestService {
 		return BloodRequestResponse.of(request, matcher.matchCounts(List.of(id)).get(id));
 	}
 
+	/** The donors matched to one of the user's own hospital's requests; contact details only after acceptance. */
+	@Transactional
+	public List<DonorMatchView> matchedDonors(AppUser user, UUID requestId) {
+		getOwn(user, requestId);
+		return requests.findMatchContacts(requestId).stream().map(MatchContactRow::toView).toList();
+	}
+
 	/** The requests this donor was matched to; empty if they have no profile yet. */
 	@Transactional
 	public List<MatchedRequestResponse> matchesOf(AppUser donor) {

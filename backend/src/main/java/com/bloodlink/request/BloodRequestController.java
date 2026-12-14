@@ -48,4 +48,9 @@ class BloodRequestController {
 		return requestService.getOwn(userService.syncFromToken(jwt), id);
 	}
 
+	@GetMapping("/{id}/matches")
+	List<DonorMatchView> matches(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+		return requestService.matchedDonors(userService.syncFromToken(jwt), id);
+	}
+
 }
