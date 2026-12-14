@@ -1,10 +1,13 @@
 package com.bloodlink.request;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 interface BloodRequestRepository extends JpaRepository<BloodRequest, UUID> {
@@ -26,5 +29,13 @@ interface BloodRequestRepository extends JpaRepository<BloodRequest, UUID> {
 			order by m.createdAt desc
 			""")
 	List<MatchedRequestResponse> findMatchesOfDonor(UUID userId);
+
+	/** Marks open requests whose needed-by date is before today as expired. Returns how many changed. */
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query("""
+			update BloodRequest r set r.status = :expired, r.updatedAt = :now
+			where r.status = :open and r.neededBy < :today
+			""")
+	int expireOverdue(LocalDate today, Instant now, RequestStatus open, RequestStatus expired);
 
 }
