@@ -28,9 +28,9 @@ export function useProfile(): Profile | null {
       .then((token) => {
         if (cancelled) return
         const claims = token as Record<string, unknown>
-        const givenName = String(claims.given_name ?? '')
-        const familyName = String(claims.family_name ?? '')
-        const email = String(claims.email ?? '')
+        const givenName = String(claims.given_name ?? '').trim()
+        const familyName = String(claims.family_name ?? '').trim()
+        const email = String(claims.email ?? '').trim()
         const displayName = `${givenName} ${familyName}`.trim() || email
         const roles = readRoles(claims.roles)
         setProfile({ givenName, familyName, email, displayName, roles })
