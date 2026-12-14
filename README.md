@@ -10,8 +10,8 @@ BloodLink connects hospital blood banks with registered voluntary blood donors. 
 | -------- | ---------------------------------------------------------------------------------------- |
 | Backend  | Java 21, Spring Boot 4, Maven, Spring Web, Spring Data JPA, Bean Validation, Flyway     |
 | Database | PostgreSQL 17 (Docker locally)                                                           |
-| Frontend | React 19, Vite, TypeScript, Tailwind CSS                                                 |
-| Identity | Choreo IAM (OIDC login, roles, sub-organizations for hospitals)                          |
+| Frontend | React 19, Vite, TypeScript, Tailwind CSS, React Router, ThunderID React SDK              |
+| Identity | Choreo IAM (OIDC login with PKCE, roles in the token)                                    |
 | Testing  | JUnit 5, Spring Boot Test, Testcontainers                                                |
 
 ## Project structure
