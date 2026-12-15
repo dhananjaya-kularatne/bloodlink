@@ -178,6 +178,22 @@ class RematchTest {
 		assertThat(matchedHospitals("nimal")).isEmpty();
 	}
 
+	@Test
+	void aDonationWithdrawsTheDonorsOtherUnansweredMatches() throws Exception {
+		postRequest("staff", "O_NEG");
+		String second = postRequest("staff", "AB_POS");
+		saveDonorProfile(mvc, donor("nimal"), "O_NEG", "COLOMBO", AGED_30, null, true);
+		answerLatest("nimal", "accept");
+
+		mvc.perform(post("/api/v1/requests/{id}/matches/{matchId}/donated", second, latestMatchId("nimal"))
+				.with(hospitalStaff("staff")))
+				.andExpect(status().isOk());
+
+		mvc.perform(get("/api/v1/donors/me/matches").with(donor("nimal")))
+				.andExpect(jsonPath("$", hasSize(1)))
+				.andExpect(jsonPath("$[0].status").value("DONATED"));
+	}
+
 	// A hospital never loses the contact of a donor who said yes.
 	@Test
 	void answeredMatchesStayWhenTheDonorStepsBack() throws Exception {
@@ -206,10 +222,14 @@ class RematchTest {
 	}
 
 	private void answerLatest(String donorName, String action) throws Exception {
-		String matchId = JsonPath.read(mvc.perform(get("/api/v1/donors/me/matches").with(donor(donorName)))
-				.andReturn().getResponse().getContentAsString(), "$[0].id");
+		String matchId = latestMatchId(donorName);
 		mvc.perform(post("/api/v1/donors/me/matches/{id}/" + action, matchId).with(donor(donorName)))
 				.andExpect(status().isOk());
+	}
+
+	private String latestMatchId(String donorName) throws Exception {
+		return JsonPath.read(mvc.perform(get("/api/v1/donors/me/matches").with(donor(donorName)))
+				.andReturn().getResponse().getContentAsString(), "$[0].id");
 	}
 
 	private String postRequest(String staff, String bloodGroup) throws Exception {
