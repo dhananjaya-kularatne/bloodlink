@@ -50,6 +50,13 @@ public class UserService {
 				"No hospital account uses this email. Give them a hospital role in Choreo, then ask them to sign in to BloodLink once.");
 	}
 
+	/** Links the staff account with this email; used by hospital admins, who can't link other admins. */
+	@Transactional
+	public AppUser linkStaffToHospital(String email, UUID hospitalId) {
+		return link(email, hospitalId, Set.of(Role.HOSPITAL_STAFF),
+				"No staff account uses this email. They need the hospital staff role and must sign in to BloodLink once.");
+	}
+
 	// Only accounts whose latest sign-in had one of these roles count, so donors can't be linked or found.
 	private AppUser link(String email, UUID hospitalId, Set<Role> roles, String notFound) {
 		List<AppUser> matches = users.findByEmailIgnoreCase(email.strip()).stream()
@@ -72,11 +79,24 @@ public class UserService {
 
 	@Transactional
 	public void unlinkFromHospital(UUID userId, UUID hospitalId) {
-		AppUser user = users.findById(userId)
+		memberOf(userId, hospitalId).assignHospital(null, now());
+	}
+
+	/** Removes a member for a hospital admin; only the platform admin can remove a hospital admin. */
+	@Transactional
+	public void unlinkStaffFromHospital(UUID userId, UUID hospitalId) {
+		AppUser user = memberOf(userId, hospitalId);
+		if (user.getHospitalRole() == Role.HOSPITAL_ADMIN) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "Only the platform admin can remove a hospital admin.");
+		}
+		user.assignHospital(null, now());
+	}
+
+	private AppUser memberOf(UUID userId, UUID hospitalId) {
+		return users.findById(userId)
 				.filter(found -> hospitalId.equals(found.getHospitalId()))
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
 						"This account is not linked to this hospital."));
-		user.assignHospital(null, now());
 	}
 
 	private AppUser findOrCreate(Jwt jwt) {

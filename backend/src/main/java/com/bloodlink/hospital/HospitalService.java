@@ -67,18 +67,14 @@ public class HospitalService {
 	public Hospital hospitalOf(AppUser user) {
 		if (user.getHospitalId() == null) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-					"Your account is not linked to a hospital yet. Ask the platform admin to link it.");
+					"Your account is not linked to a hospital yet. Ask your hospital admin or the platform admin to link it.");
 		}
 		return get(user.getHospitalId());
 	}
 
 	@Transactional
 	public Hospital updateOwn(AppUser user, HospitalRequest request) {
-		Hospital hospital = hospitalOf(user);
-		if (!hospital.isActive()) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-					"Your hospital is deactivated. Contact the platform admin.");
-		}
+		Hospital hospital = activeHospitalOf(user);
 		String name = request.name().strip();
 		if (hospitals.existsByNameIgnoreCaseAndIdNot(name, hospital.getId())) {
 			throw nameTaken();
@@ -88,9 +84,34 @@ public class HospitalService {
 	}
 
 	@Transactional(readOnly = true)
+	public List<AppUser> ownMembers(AppUser admin) {
+		return users.membersOf(hospitalOf(admin).getId());
+	}
+
+	@Transactional
+	public AppUser addOwnStaff(AppUser admin, String email) {
+		return users.linkStaffToHospital(email, activeHospitalOf(admin).getId());
+	}
+
+	@Transactional
+	public void removeOwnStaff(AppUser admin, UUID userId) {
+		users.unlinkStaffFromHospital(userId, activeHospitalOf(admin).getId());
+	}
+
+	@Transactional(readOnly = true)
 	public Hospital get(UUID id) {
 		return hospitals.findById(id)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Hospital not found."));
+	}
+
+	// A deactivated hospital's details and staff can't be changed by its own admin.
+	private Hospital activeHospitalOf(AppUser user) {
+		Hospital hospital = hospitalOf(user);
+		if (!hospital.isActive()) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+					"Your hospital is deactivated. Contact the platform admin.");
+		}
+		return hospital;
 	}
 
 	private static ResponseStatusException nameTaken() {

@@ -1,0 +1,181 @@
+package com.bloodlink.hospital;
+
+import static com.bloodlink.TestTokens.donor;
+import static com.bloodlink.TestTokens.hospitalAdmin;
+import static com.bloodlink.TestTokens.hospitalStaff;
+import static com.bloodlink.TestTokens.platformAdmin;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.bloodlink.TestApi;
+import com.bloodlink.TestcontainersConfiguration;
+import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.RequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+/** A hospital admin managing their own hospital's staff. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Import(TestcontainersConfiguration.class)
+class OwnStaffTest {
+
+	private static final String NO_STAFF_ACCOUNT =
+			"No staff account uses this email. They need the hospital staff role and must sign in to BloodLink once.";
+
+	private static final RequestPostProcessor ADMIN = hospitalAdmin("colombo-admin");
+
+	@Autowired
+	private MockMvc mvc;
+
+	@Autowired
+	private JdbcTemplate jdbc;
+
+	private String colombo;
+
+	private String kandy;
+
+	@BeforeEach
+	void setUp() throws Exception {
+		jdbc.execute("TRUNCATE hospital, app_user CASCADE");
+		colombo = TestApi.createHospital(mvc, "Colombo General", "COLOMBO");
+		kandy = TestApi.createHospital(mvc, "Kandy Teaching", "KANDY");
+		TestApi.link(mvc, ADMIN, colombo);
+	}
+
+	@Test
+	void adminLinksAStaffAccountToTheirHospital() throws Exception {
+		signIn(hospitalStaff("new-staff"));
+
+		mvc.perform(addStaff(ADMIN, "New-Staff@example.com"))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.email").value("new-staff@example.com"))
+				.andExpect(jsonPath("$.role").value("hospital_staff"));
+
+		mvc.perform(get("/api/v1/hospitals/mine").with(hospitalStaff("new-staff")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.id").value(colombo));
+	}
+
+	@Test
+	void adminSeesTheirHospitalsMembersWithRoles() throws Exception {
+		signIn(hospitalStaff("new-staff"));
+		mvc.perform(addStaff(ADMIN, "new-staff@example.com"));
+		TestApi.link(mvc, hospitalAdmin("kandy-admin"), kandy);
+
+		mvc.perform(get("/api/v1/hospitals/mine/members").with(ADMIN))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].email", containsInAnyOrder("colombo-admin@example.com", "new-staff@example.com")))
+				.andExpect(jsonPath("$[*].role", containsInAnyOrder("hospital_admin", "hospital_staff")));
+	}
+
+	@Test
+	void unknownDonorAndAdminEmailsGetTheSameAnswer() throws Exception {
+		signIn(donor("d"));
+		signIn(hospitalAdmin("other-admin"));
+		signIn(platformAdmin("pa"));
+
+		for (String email : new String[] { "nobody@example.com", "d@example.com", "other-admin@example.com",
+				"pa@example.com" }) {
+			mvc.perform(addStaff(ADMIN, email))
+					.andExpect(status().isNotFound())
+					.andExpect(jsonPath("$.detail").value(NO_STAFF_ACCOUNT));
+		}
+	}
+
+	@Test
+	void staffOfAnotherHospitalCannotBeTaken() throws Exception {
+		TestApi.link(mvc, hospitalStaff("kandy-staff"), kandy);
+
+		mvc.perform(addStaff(ADMIN, "kandy-staff@example.com"))
+				.andExpect(status().isConflict());
+		mvc.perform(get("/api/v1/hospitals/mine").with(hospitalStaff("kandy-staff")))
+				.andExpect(jsonPath("$.id").value(kandy));
+	}
+
+	@Test
+	void adminRemovesTheirStaff() throws Exception {
+		signIn(hospitalStaff("new-staff"));
+		String staffId = JsonPath.read(mvc.perform(addStaff(ADMIN, "new-staff@example.com"))
+				.andReturn().getResponse().getContentAsString(), "$.id");
+
+		mvc.perform(delete("/api/v1/hospitals/mine/members/{userId}", staffId).with(ADMIN))
+				.andExpect(status().isNoContent());
+		mvc.perform(get("/api/v1/hospitals/mine").with(hospitalStaff("new-staff")))
+				.andExpect(status().isForbidden());
+	}
+
+	@Test
+	void adminCannotRemoveAnAdminOrAnotherHospitalsStaff() throws Exception {
+		String adminId = idOf(ADMIN);
+		TestApi.link(mvc, hospitalStaff("kandy-staff"), kandy);
+
+		mvc.perform(delete("/api/v1/hospitals/mine/members/{userId}", adminId).with(ADMIN))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.detail").value("Only the platform admin can remove a hospital admin."));
+		mvc.perform(delete("/api/v1/hospitals/mine/members/{userId}", idOf(hospitalStaff("kandy-staff"))).with(ADMIN))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void deactivatedHospitalCannotChangeItsStaff() throws Exception {
+		signIn(hospitalStaff("new-staff"));
+		mvc.perform(post("/api/v1/hospitals/{id}/deactivate", colombo).with(platformAdmin("pa")));
+
+		mvc.perform(addStaff(ADMIN, "new-staff@example.com"))
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.detail").value("Your hospital is deactivated. Contact the platform admin."));
+	}
+
+	@Test
+	void onlyHospitalAdminsManageTheirStaff() throws Exception {
+		TestApi.link(mvc, hospitalStaff("colombo-staff"), colombo);
+		signIn(hospitalStaff("new-staff"));
+
+		for (RequestPostProcessor user : new RequestPostProcessor[] { hospitalStaff("colombo-staff"), donor("d"),
+				platformAdmin("pa") }) {
+			mvc.perform(get("/api/v1/hospitals/mine/members").with(user))
+					.andExpect(status().isForbidden());
+			mvc.perform(addStaff(user, "new-staff@example.com"))
+					.andExpect(status().isForbidden());
+		}
+	}
+
+	@Test
+	void unlinkedAdminIsToldWhy() throws Exception {
+		mvc.perform(get("/api/v1/hospitals/mine/members").with(hospitalAdmin("new-admin")))
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.detail").value(
+						"Your account is not linked to a hospital yet. Ask your hospital admin or the platform admin to link it."));
+	}
+
+	private void signIn(RequestPostProcessor user) throws Exception {
+		mvc.perform(get("/api/v1/me").with(user)).andExpect(status().isOk());
+	}
+
+	private String idOf(RequestPostProcessor user) throws Exception {
+		return JsonPath.read(mvc.perform(get("/api/v1/me").with(user))
+				.andReturn().getResponse().getContentAsString(), "$.id");
+	}
+
+	private static RequestBuilder addStaff(RequestPostProcessor user, String email) {
+		return post("/api/v1/hospitals/mine/members").with(user)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"email\": \"" + email + "\"}");
+	}
+
+}

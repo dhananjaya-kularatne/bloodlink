@@ -98,7 +98,7 @@ class OwnHospitalTest {
 		mvc.perform(get("/api/v1/hospitals/mine").with(hospitalStaff("new-staff")))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.detail")
-						.value("Your account is not linked to a hospital yet. Ask the platform admin to link it."));
+						.value("Your account is not linked to a hospital yet. Ask your hospital admin or the platform admin to link it."));
 	}
 
 	@Test
