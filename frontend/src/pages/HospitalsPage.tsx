@@ -1,13 +1,13 @@
 import { type FormEvent, useState } from 'react'
 import { ApiError, clearFieldError, toApiError, useApi } from '../api/client.ts'
-import type { Hospital, Member } from '../api/types.ts'
+import type { Hospital } from '../api/types.ts'
 import { useResource } from '../api/useResource.ts'
 import hospitalStaff from '../assets/illustrations/hospital-staff.svg'
-import Avatar from '../components/Avatar.tsx'
 import Icon from '../components/Icon.tsx'
+import StaffCard from '../components/StaffCard.tsx'
 import { buttonClass, inputClass } from '../components/styles.ts'
 import { Alert, Card, Field, LoadError, LoadingCards, PageHeader, PageShell, StatusBadge } from '../components/ui.tsx'
-import { DISTRICTS, districtLabel, personName } from '../labels.ts'
+import { DISTRICTS, districtLabel } from '../labels.ts'
 
 /** Platform admin: add hospitals, switch them on or off, and link staff accounts. */
 export default function HospitalsPage() {
@@ -258,121 +258,13 @@ function HospitalPanel({ hospital, onChanged }: { hospital: Hospital; onChanged:
           {switching ? 'Saving…' : hospital.active ? 'Deactivate hospital' : 'Activate hospital'}
         </button>
       </Card>
-      <StaffCard hospital={hospital} />
+      <StaffCard
+        key={hospital.id}
+        path={`/hospitals/${hospital.id}/members`}
+        hint="They need a hospital role in Choreo IAM and must have signed in to BloodLink once."
+        emptyText="No accounts are linked yet. Link the hospital administrator first."
+        canRemove={() => true}
+      />
     </div>
-  )
-}
-
-function StaffCard({ hospital }: { hospital: Hospital }) {
-  const { post, remove } = useApi()
-  const { state, setData, reload } = useResource<Member[]>(`/hospitals/${hospital.id}/members`)
-  const [email, setEmail] = useState('')
-  const [linking, setLinking] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
-
-  const members = state.status === 'ready' ? state.data : []
-
-  const link = async (event: FormEvent) => {
-    event.preventDefault()
-    setLinking(true)
-    setError(null)
-    setNotice(null)
-    try {
-      const member = await post<Member>(`/hospitals/${hospital.id}/members`, { email: email.trim() })
-      setData([...members.filter((m) => m.id !== member.id), member])
-      setNotice(`${personName(member)} is now linked to this hospital.`)
-      setEmail('')
-    } catch (caught) {
-      const apiError = toApiError(caught)
-      setError(apiError.fieldErrors.email ? 'Enter a valid email address.' : apiError.message)
-    } finally {
-      setLinking(false)
-    }
-  }
-
-  const unlink = async (member: Member) => {
-    setError(null)
-    setNotice(null)
-    try {
-      await remove(`/hospitals/${hospital.id}/members/${member.id}`)
-      setData(members.filter((m) => m.id !== member.id))
-      setNotice(`${personName(member)} was removed from this hospital.`)
-    } catch (caught) {
-      setError(toApiError(caught).message)
-    }
-  }
-
-  return (
-    <Card>
-      <div className="flex items-center justify-between">
-        <h2 className="font-bold">Staff accounts</h2>
-        {state.status === 'ready' && <span className="text-sm text-muted">{members.length} linked</span>}
-      </div>
-
-      {state.status === 'loading' && <div className="mt-4 h-16 animate-pulse rounded-xl bg-brand-50" />}
-      {state.status === 'error' && (
-        <div className="mt-4">
-          <Alert tone="error">
-            {state.error.message}{' '}
-            <button type="button" onClick={reload} className="underline">
-              Try again
-            </button>
-          </Alert>
-        </div>
-      )}
-      {state.status === 'ready' &&
-        (members.length === 0 ? (
-          <p className="mt-4 rounded-xl bg-brand-50 p-4 text-sm text-muted">
-            No accounts are linked yet. Link the hospital administrator first.
-          </p>
-        ) : (
-          <ul className="mt-4 divide-y divide-line">
-            {members.map((member) => (
-              <li key={member.id} className="flex items-center gap-3 py-3">
-                <Avatar name={personName(member)} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{personName(member)}</p>
-                  <p className="truncate text-sm text-muted">{member.email}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => unlink(member)}
-                  aria-label={`Remove ${personName(member)} from this hospital`}
-                  className="rounded-lg p-2 text-muted transition hover:bg-brand-50 hover:text-brand"
-                >
-                  <Icon name="trash" className="size-4" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        ))}
-
-      <form onSubmit={link} noValidate className="mt-6 border-t border-line pt-6">
-        <Field
-          label="Link an account by email"
-          htmlFor="member-email"
-          hint="The person must have signed in to BloodLink once. Their role comes from Choreo IAM."
-        >
-          <div className="flex gap-2">
-            <input
-              id="member-email"
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="name@hospital.lk"
-              className={inputClass}
-            />
-            <button type="submit" disabled={linking || !email.trim()} className={buttonClass()}>
-              {linking ? 'Linking…' : 'Link'}
-            </button>
-          </div>
-        </Field>
-        <div aria-live="polite" className="mt-4 empty:hidden">
-          {error && <Alert tone="error">{error}</Alert>}
-          {notice && <Alert tone="success">{notice}</Alert>}
-        </div>
-      </form>
-    </Card>
   )
 }
