@@ -35,7 +35,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 class HospitalMembersTest {
 
 	private static final String NO_HOSPITAL_ACCOUNT =
-			"No hospital account uses this email. Give them a hospital role in Choreo, then ask them to sign in to BloodLink once.";
+			"No hospital account uses this email. They need a hospital admin or staff role and must sign in to BloodLink once.";
 
 	@Autowired
 	private MockMvc mvc;

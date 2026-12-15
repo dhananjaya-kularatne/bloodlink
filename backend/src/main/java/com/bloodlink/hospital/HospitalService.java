@@ -89,13 +89,14 @@ public class HospitalService {
 	}
 
 	@Transactional
-	public AppUser addOwnStaff(AppUser admin, String email) {
-		return users.linkStaffToHospital(email, activeHospitalOf(admin).getId());
+	public AppUser addOwnMember(AppUser admin, String email) {
+		return users.linkToHospital(email, activeHospitalOf(admin).getId());
 	}
 
 	@Transactional
-	public void removeOwnStaff(AppUser admin, UUID userId) {
-		users.unlinkStaffFromHospital(userId, activeHospitalOf(admin).getId());
+	public void removeOwnMember(AppUser admin, UUID userId) {
+		activeHospitalOf(admin);
+		users.unlinkFromOwnHospital(userId, admin);
 	}
 
 	@Transactional(readOnly = true)
@@ -104,7 +105,7 @@ public class HospitalService {
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Hospital not found."));
 	}
 
-	// A deactivated hospital's details and staff can't be changed by its own admin.
+	// A deactivated hospital's details and members can't be changed by its own admin.
 	private Hospital activeHospitalOf(AppUser user) {
 		Hospital hospital = hospitalOf(user);
 		if (!hospital.isActive()) {

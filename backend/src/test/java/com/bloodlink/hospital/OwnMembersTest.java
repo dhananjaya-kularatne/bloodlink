@@ -27,15 +27,15 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-/** A hospital admin managing their own hospital's staff. */
+/** A hospital admin managing their own hospital's staff and fellow admins. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
-class OwnStaffTest {
+class OwnMembersTest {
 
-	private static final String NO_STAFF_ACCOUNT =
-			"No staff account uses this email. They need the hospital staff role and must sign in to BloodLink once.";
+	private static final String NO_HOSPITAL_ACCOUNT =
+			"No hospital account uses this email. They need a hospital admin or staff role and must sign in to BloodLink once.";
 
 	private static final RequestPostProcessor ADMIN = hospitalAdmin("colombo-admin");
 
@@ -61,7 +61,7 @@ class OwnStaffTest {
 	void adminLinksAStaffAccountToTheirHospital() throws Exception {
 		signIn(hospitalStaff("new-staff"));
 
-		mvc.perform(addStaff(ADMIN, "New-Staff@example.com"))
+		mvc.perform(addMember(ADMIN, "New-Staff@example.com"))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.email").value("new-staff@example.com"))
 				.andExpect(jsonPath("$.role").value("hospital_staff"));
@@ -74,7 +74,7 @@ class OwnStaffTest {
 	@Test
 	void adminSeesTheirHospitalsMembersWithRoles() throws Exception {
 		signIn(hospitalStaff("new-staff"));
-		mvc.perform(addStaff(ADMIN, "new-staff@example.com"));
+		mvc.perform(addMember(ADMIN, "new-staff@example.com"));
 		TestApi.link(mvc, hospitalAdmin("kandy-admin"), kandy);
 
 		mvc.perform(get("/api/v1/hospitals/mine/members").with(ADMIN))
@@ -84,16 +84,26 @@ class OwnStaffTest {
 	}
 
 	@Test
-	void unknownDonorAndAdminEmailsGetTheSameAnswer() throws Exception {
+	void adminAddsAnotherAdmin() throws Exception {
+		signIn(hospitalAdmin("second-admin"));
+
+		mvc.perform(addMember(ADMIN, "second-admin@example.com"))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.role").value("hospital_admin"));
+
+		mvc.perform(get("/api/v1/hospitals/mine/members").with(hospitalAdmin("second-admin")))
+				.andExpect(status().isOk());
+	}
+
+	@Test
+	void unknownDonorAndPlatformAdminEmailsGetTheSameAnswer() throws Exception {
 		signIn(donor("d"));
-		signIn(hospitalAdmin("other-admin"));
 		signIn(platformAdmin("pa"));
 
-		for (String email : new String[] { "nobody@example.com", "d@example.com", "other-admin@example.com",
-				"pa@example.com" }) {
-			mvc.perform(addStaff(ADMIN, email))
+		for (String email : new String[] { "nobody@example.com", "d@example.com", "pa@example.com" }) {
+			mvc.perform(addMember(ADMIN, email))
 					.andExpect(status().isNotFound())
-					.andExpect(jsonPath("$.detail").value(NO_STAFF_ACCOUNT));
+					.andExpect(jsonPath("$.detail").value(NO_HOSPITAL_ACCOUNT));
 		}
 	}
 
@@ -101,7 +111,7 @@ class OwnStaffTest {
 	void staffOfAnotherHospitalCannotBeTaken() throws Exception {
 		TestApi.link(mvc, hospitalStaff("kandy-staff"), kandy);
 
-		mvc.perform(addStaff(ADMIN, "kandy-staff@example.com"))
+		mvc.perform(addMember(ADMIN, "kandy-staff@example.com"))
 				.andExpect(status().isConflict());
 		mvc.perform(get("/api/v1/hospitals/mine").with(hospitalStaff("kandy-staff")))
 				.andExpect(jsonPath("$.id").value(kandy));
@@ -110,7 +120,7 @@ class OwnStaffTest {
 	@Test
 	void adminRemovesTheirStaff() throws Exception {
 		signIn(hospitalStaff("new-staff"));
-		String staffId = JsonPath.read(mvc.perform(addStaff(ADMIN, "new-staff@example.com"))
+		String staffId = JsonPath.read(mvc.perform(addMember(ADMIN, "new-staff@example.com"))
 				.andReturn().getResponse().getContentAsString(), "$.id");
 
 		mvc.perform(delete("/api/v1/hospitals/mine/members/{userId}", staffId).with(ADMIN))
@@ -120,13 +130,24 @@ class OwnStaffTest {
 	}
 
 	@Test
-	void adminCannotRemoveAnAdminOrAnotherHospitalsStaff() throws Exception {
+	void adminRemovesAnotherAdmin() throws Exception {
+		TestApi.link(mvc, hospitalAdmin("second-admin"), colombo);
+
+		mvc.perform(delete("/api/v1/hospitals/mine/members/{userId}", idOf(hospitalAdmin("second-admin"))).with(ADMIN))
+				.andExpect(status().isNoContent());
+		mvc.perform(get("/api/v1/hospitals/mine").with(hospitalAdmin("second-admin")))
+				.andExpect(status().isForbidden());
+	}
+
+	@Test
+	void adminCannotRemoveThemselvesOrAnotherHospitalsStaff() throws Exception {
 		String adminId = idOf(ADMIN);
 		TestApi.link(mvc, hospitalStaff("kandy-staff"), kandy);
 
 		mvc.perform(delete("/api/v1/hospitals/mine/members/{userId}", adminId).with(ADMIN))
 				.andExpect(status().isConflict())
-				.andExpect(jsonPath("$.detail").value("Only the platform admin can remove a hospital admin."));
+				.andExpect(jsonPath("$.detail")
+						.value("You can't remove yourself. Ask another admin of your hospital or the platform admin."));
 		mvc.perform(delete("/api/v1/hospitals/mine/members/{userId}", idOf(hospitalStaff("kandy-staff"))).with(ADMIN))
 				.andExpect(status().isNotFound());
 	}
@@ -136,7 +157,7 @@ class OwnStaffTest {
 		signIn(hospitalStaff("new-staff"));
 		mvc.perform(post("/api/v1/hospitals/{id}/deactivate", colombo).with(platformAdmin("pa")));
 
-		mvc.perform(addStaff(ADMIN, "new-staff@example.com"))
+		mvc.perform(addMember(ADMIN, "new-staff@example.com"))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.detail").value("Your hospital is deactivated. Contact the platform admin."));
 	}
@@ -150,7 +171,7 @@ class OwnStaffTest {
 				platformAdmin("pa") }) {
 			mvc.perform(get("/api/v1/hospitals/mine/members").with(user))
 					.andExpect(status().isForbidden());
-			mvc.perform(addStaff(user, "new-staff@example.com"))
+			mvc.perform(addMember(user, "new-staff@example.com"))
 					.andExpect(status().isForbidden());
 		}
 	}
@@ -172,7 +193,7 @@ class OwnStaffTest {
 				.andReturn().getResponse().getContentAsString(), "$.id");
 	}
 
-	private static RequestBuilder addStaff(RequestPostProcessor user, String email) {
+	private static RequestBuilder addMember(RequestPostProcessor user, String email) {
 		return post("/api/v1/hospitals/mine/members").with(user)
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"email\": \"" + email + "\"}");

@@ -54,15 +54,15 @@ class OwnHospitalController {
 	@PostMapping("/members")
 	@PreAuthorize("hasRole('HOSPITAL_ADMIN')")
 	@ResponseStatus(HttpStatus.CREATED)
-	MemberResponse addStaff(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody MemberRequest request) {
-		return MemberResponse.of(hospitalService.addOwnStaff(userService.syncFromToken(jwt), request.email()));
+	MemberResponse addMember(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody MemberRequest request) {
+		return MemberResponse.of(hospitalService.addOwnMember(userService.syncFromToken(jwt), request.email()));
 	}
 
 	@DeleteMapping("/members/{userId}")
 	@PreAuthorize("hasRole('HOSPITAL_ADMIN')")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	void removeStaff(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID userId) {
-		hospitalService.removeOwnStaff(userService.syncFromToken(jwt), userId);
+	void removeMember(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID userId) {
+		hospitalService.removeOwnMember(userService.syncFromToken(jwt), userId);
 	}
 
 }

@@ -3,10 +3,8 @@ package com.bloodlink.user;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
-import com.bloodlink.auth.Role;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -46,24 +44,12 @@ public class UserService {
 	/** Links the hospital admin or staff account with this email. The person must have signed in once. */
 	@Transactional
 	public AppUser linkToHospital(String email, UUID hospitalId) {
-		return link(email, hospitalId, Set.of(Role.HOSPITAL_ADMIN, Role.HOSPITAL_STAFF),
-				"No hospital account uses this email. Give them a hospital role in Choreo, then ask them to sign in to BloodLink once.");
-	}
-
-	/** Links the staff account with this email; used by hospital admins, who can't link other admins. */
-	@Transactional
-	public AppUser linkStaffToHospital(String email, UUID hospitalId) {
-		return link(email, hospitalId, Set.of(Role.HOSPITAL_STAFF),
-				"No staff account uses this email. They need the hospital staff role and must sign in to BloodLink once.");
-	}
-
-	// Only accounts whose latest sign-in had one of these roles count, so donors can't be linked or found.
-	private AppUser link(String email, UUID hospitalId, Set<Role> roles, String notFound) {
 		List<AppUser> matches = users.findByEmailIgnoreCase(email.strip()).stream()
-				.filter(user -> user.getHospitalRole() != null && roles.contains(user.getHospitalRole()))
+				.filter(user -> user.getHospitalRole() != null)
 				.toList();
 		if (matches.isEmpty()) {
-			throw new ResponseStatusException(HttpStatus.NOT_FOUND, notFound);
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+					"No hospital account uses this email. They need a hospital admin or staff role and must sign in to BloodLink once.");
 		}
 		if (matches.size() > 1) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "More than one account uses this email.");
@@ -82,14 +68,14 @@ public class UserService {
 		memberOf(userId, hospitalId).assignHospital(null, now());
 	}
 
-	/** Removes a member for a hospital admin; only the platform admin can remove a hospital admin. */
+	/** Removes a member for a hospital admin, who can remove anyone at their hospital except themselves. */
 	@Transactional
-	public void unlinkStaffFromHospital(UUID userId, UUID hospitalId) {
-		AppUser user = memberOf(userId, hospitalId);
-		if (user.getHospitalRole() == Role.HOSPITAL_ADMIN) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "Only the platform admin can remove a hospital admin.");
+	public void unlinkFromOwnHospital(UUID userId, AppUser admin) {
+		if (userId.equals(admin.getId())) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"You can't remove yourself. Ask another admin of your hospital or the platform admin.");
 		}
-		user.assignHospital(null, now());
+		memberOf(userId, admin.getHospitalId()).assignHospital(null, now());
 	}
 
 	private AppUser memberOf(UUID userId, UUID hospitalId) {
