@@ -69,8 +69,8 @@ export default function DonorProfilePage() {
               </span>
               <h2 className="mt-5 font-bold">Who can see this</h2>
               <p className="mt-2 text-sm text-muted">
-                Only you. Hospitals see your blood group and district when you are matched, and your name and
-                phone number only after you accept their request.
+                Only you. Hospitals see nothing about you when you are matched. If you accept a request, that
+                hospital sees your name, phone number and blood group. Your district and date of birth stay private.
               </p>
             </Card>
           </div>
