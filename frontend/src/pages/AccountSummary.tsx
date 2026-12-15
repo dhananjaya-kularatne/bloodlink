@@ -11,8 +11,7 @@ interface Feature {
   icon: IconName
   title: string
   text: string
-  // Set once the feature is built; the card then links to it.
-  to?: string
+  to: string
 }
 
 const DONOR_FEATURES: Feature[] = [
@@ -30,7 +29,6 @@ const HOSPITAL_FEATURES: Feature[] = [
 const ADMIN_FEATURES: Feature[] = [
   { icon: 'hospital', title: 'Hospitals', text: 'Register hospitals and switch them on or off.', to: '/hospitals' },
   { icon: 'users', title: 'Staff accounts', text: 'Link staff accounts to their hospital.', to: '/hospitals' },
-  { icon: 'activity', title: 'Platform activity', text: 'Requests, responses and donations across the platform.' },
 ]
 
 function featuresFor(roles: string[]): Feature[] {
@@ -54,32 +52,21 @@ function LoadingState() {
 }
 
 function FeatureCard({ feature }: { feature: Feature }) {
-  const body = (
-    <>
+  return (
+    <Link
+      to={feature.to}
+      className="group block h-full rounded-3xl bg-white p-6 shadow-sm ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-md hover:ring-brand-200"
+    >
       <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-100 text-brand">
         <Icon name={feature.icon} className="size-6" />
       </span>
       <h3 className="mt-5 font-bold">{feature.title}</h3>
       <p className="mt-1 text-sm text-muted">{feature.text}</p>
-      {feature.to ? (
-        <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand">
-          Open
-          <Icon name="arrowRight" className="size-4 transition group-hover:translate-x-0.5" />
-        </span>
-      ) : (
-        <span className="mt-4 inline-block rounded-full bg-pending px-2.5 py-0.5 text-xs font-semibold text-ink">
-          Coming soon
-        </span>
-      )}
-    </>
-  )
-  const card = 'block h-full rounded-3xl bg-white p-6 shadow-sm ring-1 ring-line'
-  return feature.to ? (
-    <Link to={feature.to} className={`group ${card} transition hover:-translate-y-0.5 hover:shadow-md hover:ring-brand-200`}>
-      {body}
+      <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand">
+        Open
+        <Icon name="arrowRight" className="size-4 transition group-hover:translate-x-0.5" />
+      </span>
     </Link>
-  ) : (
-    <div className={card}>{body}</div>
   )
 }
 
@@ -96,6 +83,7 @@ export default function AccountSummary() {
   }
 
   const me = state.data
+  const features = featuresFor(me.roles)
   const displayName = personName(me)
   const details = [
     { label: 'Name', value: displayName },
@@ -117,8 +105,7 @@ export default function AccountSummary() {
             Welcome back{me.givenName ? `, ${me.givenName}` : ''}
           </h1>
           <p className="mt-3 max-w-xl text-brand-100">
-            Here is what you can do in BloodLink today. More tools for your role will appear
-            here in the next releases.
+            Here is what you can do in BloodLink today.
           </p>
         </div>
       </section>
@@ -144,8 +131,8 @@ export default function AccountSummary() {
 
         <section>
           <h2 className="font-bold">Your tools</h2>
-          <ul className="mt-4 grid gap-4 sm:grid-cols-3">
-            {featuresFor(me.roles).map((feature) => (
+          <ul className={`mt-4 grid gap-4 ${features.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
+            {features.map((feature) => (
               <li key={feature.title}>
                 <FeatureCard feature={feature} />
               </li>
