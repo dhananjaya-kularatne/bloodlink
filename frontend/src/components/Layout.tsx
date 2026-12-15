@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router'
+import { Outlet, ScrollRestoration } from 'react-router'
 import Footer from './Footer.tsx'
 import Header from './Header.tsx'
 
@@ -16,6 +16,8 @@ export default function Layout() {
         <Outlet />
       </main>
       <Footer />
+      {/* New pages start at the top; Back returns to where you were. */}
+      <ScrollRestoration />
     </div>
   )
 }
