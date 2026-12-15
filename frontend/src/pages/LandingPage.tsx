@@ -1,4 +1,5 @@
 import { useThunderID } from '@thunderid/react'
+import { goToSignUp } from '../auth/signUp.ts'
 import donorCheckup from '../assets/illustrations/donor-checkup.svg'
 import hospitalStaff from '../assets/illustrations/hospital-staff.svg'
 import medicalTeam from '../assets/illustrations/medical-team.svg'
@@ -30,8 +31,8 @@ const STEPS: { icon: IconName; title: string; text: string }[] = [
   },
   {
     icon: 'bell',
-    title: 'Matching donors are alerted',
-    text: 'Only compatible, available and eligible donors nearby are notified.',
+    title: 'Matching donors see it',
+    text: 'Only compatible, available and eligible donors nearby get the request in BloodLink.',
   },
   {
     icon: 'heartPulse',
@@ -49,7 +50,7 @@ const DONOR_POINTS = [
 
 const HOSPITAL_POINTS = [
   'Post urgent and routine requests in under a minute',
-  'See how many donors were alerted and who said yes',
+  'See how many donors were matched and who said yes',
   'Contact accepted donors directly',
   'Confirm donations to keep donor records accurate',
 ]
@@ -87,7 +88,7 @@ const FAQS = [
   {
     question: 'How does a hospital join BloodLink?',
     answer:
-      'The BloodLink administrator registers the hospital and creates accounts for its blood bank staff.',
+      'The BloodLink administrator registers the hospital, then links its blood bank staff’s accounts to it.',
   },
   {
     question: 'Is BloodLink a real medical service?',
@@ -112,7 +113,7 @@ function SectionHeading({ title, light = false }: { title: string; light?: boole
 }
 
 export default function LandingPage() {
-  const { signIn, signUp } = useThunderID()
+  const { signIn } = useThunderID()
 
   return (
     <>
@@ -138,12 +139,12 @@ export default function LandingPage() {
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">
               <span className="font-semibold text-brand">BloodLink</span> connects hospital blood
               banks with voluntary donors across Sri Lanka. Hospitals post what they need, and only
-              donors who are compatible, nearby and eligible are alerted.
+              donors who are compatible, nearby and eligible see the request in BloodLink.
             </p>
             <div className="mt-9 flex flex-wrap gap-4">
               <button
                 type="button"
-                onClick={() => signUp()}
+                onClick={goToSignUp}
                 className="inline-flex items-center gap-2 rounded-lg bg-brand px-7 py-3.5 font-semibold text-white shadow-lg shadow-brand/25 transition hover:bg-brand-dark"
               >
                 Become a donor
@@ -194,7 +195,7 @@ export default function LandingPage() {
               </span>
               <div className="leading-tight">
                 <p className="text-sm font-bold">3 donors accepted</p>
-                <p className="text-xs text-muted">within 12 minutes</p>
+                <p className="text-xs text-muted">Contact details shared</p>
               </div>
             </div>
           </div>
@@ -274,7 +275,7 @@ export default function LandingPage() {
                 </ul>
                 <button
                   type="button"
-                  onClick={() => signUp()}
+                  onClick={goToSignUp}
                   className="mt-8 inline-flex items-center gap-2 rounded-lg bg-brand px-6 py-3 font-semibold text-white transition hover:bg-brand-dark"
                 >
                   Become a donor
@@ -321,7 +322,7 @@ export default function LandingPage() {
               Only the donors who can actually help
             </h2>
             <p className="mt-5 text-lg leading-relaxed text-muted">
-              Before anyone gets an alert, BloodLink checks five things: a compatible blood group,
+              Before a donor sees a request, BloodLink checks five things: a compatible blood group,
               the same district, availability, at least four months since the last donation, and an
               age between 18 and 60.
             </p>
@@ -411,12 +412,12 @@ export default function LandingPage() {
                 Ready for the next request?
               </h2>
               <p className="mt-3 max-w-xl text-lg text-brand-100">
-                Register in a few minutes. We will only contact you when you can really help.
+                Register in a few minutes. You will only see requests you can really help with.
               </p>
             </div>
             <button
               type="button"
-              onClick={() => signUp()}
+              onClick={goToSignUp}
               className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-white px-7 py-3.5 font-bold text-brand shadow-lg transition hover:bg-brand-50"
             >
               Create an account

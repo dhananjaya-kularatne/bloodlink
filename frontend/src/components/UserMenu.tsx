@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { appLinks } from '../auth/navigation.ts'
 import { roleLabel } from '../auth/roles.ts'
 import type { Profile } from '../auth/useProfile.ts'
 import Avatar from './Avatar.tsx'
@@ -67,15 +68,19 @@ export default function UserMenu({ profile, onSignOut }: { profile: Profile; onS
             </div>
           </div>
           <div className="p-2">
-            <Link
-              to="/"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition hover:bg-brand-50"
-            >
-              <Icon name="user" className="size-4 text-muted" />
-              Your account
-            </Link>
+            {/* On small screens the header hides its links, so the menu lists them. */}
+            {appLinks(profile.roles).map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition hover:bg-brand-50"
+              >
+                <Icon name={link.to === '/' ? 'user' : 'arrowRight'} className="size-4 text-muted" />
+                {link.to === '/' ? 'Your account' : link.label}
+              </Link>
+            ))}
             <button
               type="button"
               role="menuitem"

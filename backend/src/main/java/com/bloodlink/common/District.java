@@ -1,0 +1,10 @@
+package com.bloodlink.common;
+
+/** Sri Lanka's 25 administrative districts, used to match donors with nearby hospitals. */
+public enum District {
+
+	AMPARA, ANURADHAPURA, BADULLA, BATTICALOA, COLOMBO, GALLE, GAMPAHA, HAMBANTOTA, JAFFNA,
+	KALUTARA, KANDY, KEGALLE, KILINOCHCHI, KURUNEGALA, MANNAR, MATALE, MATARA, MONARAGALA,
+	MULLAITIVU, NUWARA_ELIYA, POLONNARUWA, PUTTALAM, RATNAPURA, TRINCOMALEE, VAVUNIYA
+
+}

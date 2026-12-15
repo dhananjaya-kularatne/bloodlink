@@ -17,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -33,9 +34,13 @@ class MeControllerTest {
 	@Autowired
 	private AppUserRepository users;
 
+	@Autowired
+	private JdbcTemplate jdbc;
+
+	// CASCADE also clears rows that point at users, such as donor profiles left by other test classes.
 	@BeforeEach
-	void emptyTable() {
-		users.deleteAll();
+	void emptyTables() {
+		jdbc.execute("TRUNCATE hospital, app_user CASCADE");
 	}
 
 	@Test
@@ -61,7 +66,8 @@ class MeControllerTest {
 	void userWithoutRolesIsDonor() throws Exception {
 		mvc.perform(get("/api/v1/me").with(token("donor-1", "Nimal", "Perera", null)))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.roles", contains("donor")));
+				.andExpect(jsonPath("$.roles", contains("donor")))
+				.andExpect(jsonPath("$.hospitalId").doesNotExist());
 	}
 
 	@Test

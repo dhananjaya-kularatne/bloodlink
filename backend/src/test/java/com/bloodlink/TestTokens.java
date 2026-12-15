@@ -1,0 +1,45 @@
+package com.bloodlink;
+
+import java.util.List;
+
+import com.bloodlink.auth.RolesClaimConverter;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+
+/** Signed-in test requests whose roles go through the same converter as real tokens. */
+public final class TestTokens {
+
+	private TestTokens() {
+	}
+
+	public static RequestPostProcessor platformAdmin(String subject) {
+		return user(subject, "platform_admin");
+	}
+
+	public static RequestPostProcessor hospitalAdmin(String subject) {
+		return user(subject, "hospital_admin");
+	}
+
+	public static RequestPostProcessor hospitalStaff(String subject) {
+		return user(subject, "hospital_staff");
+	}
+
+	public static RequestPostProcessor donor(String subject) {
+		return user(subject, null);
+	}
+
+	private static RequestPostProcessor user(String subject, String role) {
+		return jwt()
+				.jwt(builder -> {
+					builder.subject(subject)
+							.claim("email", subject + "@example.com")
+							.claim("given_name", subject);
+					if (role != null) {
+						builder.claim("roles", List.of(role));
+					}
+				})
+				.authorities(new RolesClaimConverter());
+	}
+
+}

@@ -62,6 +62,19 @@ cd backend
 ./mvnw verify
 ```
 
+## Features
+
+- **Sign-in** with Choreo IAM. Donors create their own accounts; staff accounts get their role in Choreo.
+- **Platform admin:** registers hospitals, switches them on or off, and links staff accounts to their hospital.
+- **Hospital admin and staff:**
+  - post blood requests;
+  - see the donors matched to them, with name and phone only after a donor accepts;
+  - mark donations and fulfilled requests. Only the hospital admin can cancel a request.
+- **Donors:** keep a profile with an availability switch, accept or decline matched requests, and see their donation history.
+- **Matching** checks five things: a compatible blood group, the hospital's district, availability, at least 4 months since the last donation, and an age of 18 to 60.
+  - It runs when a request is posted, and again when a donor changes their profile or availability.
+  - Requests expire after their needed-by date.
+
 ## Status
 
-Work in progress. Login with Choreo IAM, hospital management, donor profiles, matching and request handling are coming in the next milestones.
+All features above work when run locally. BloodLink isn't deployed online yet.

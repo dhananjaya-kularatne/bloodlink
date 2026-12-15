@@ -1,47 +1,40 @@
-import type { ReactNode } from 'react'
-import { useThunderID } from '@thunderid/react'
-import type { ApiError } from '../api/client.ts'
-import { useMe } from '../api/useMe.ts'
+import { Link } from 'react-router'
+import type { Me } from '../api/types.ts'
+import { useResource } from '../api/useResource.ts'
 import { roleLabel } from '../auth/roles.ts'
 import Avatar from '../components/Avatar.tsx'
 import Icon, { type IconName } from '../components/Icon.tsx'
+import { LoadError, PageShell } from '../components/ui.tsx'
+import { personName } from '../labels.ts'
 
 interface Feature {
   icon: IconName
   title: string
   text: string
+  to: string
 }
 
 const DONOR_FEATURES: Feature[] = [
-  { icon: 'droplet', title: 'Donor profile', text: 'Your blood group, district and availability.' },
-  { icon: 'bell', title: 'Requests near you', text: 'Requests you can help with, to accept or decline.' },
-  { icon: 'calendar', title: 'Donation history', text: 'Your confirmed donations and when you can give next.' },
+  { icon: 'droplet', title: 'Donor profile', text: 'Your blood group, district and availability.', to: '/profile' },
+  { icon: 'bell', title: 'Requests for you', text: 'Hospital requests near you that you can help with.', to: '/matches' },
+  { icon: 'calendar', title: 'My donations', text: 'Your confirmed donations and when you can give next.', to: '/donations' },
 ]
 
 const HOSPITAL_FEATURES: Feature[] = [
-  { icon: 'clipboard', title: 'Blood requests', text: 'Post requests and follow them until they are fulfilled.' },
-  { icon: 'users', title: 'Donor responses', text: 'See who accepted and contact them directly.' },
-  { icon: 'heartPulse', title: 'Confirm donations', text: 'Record donations to keep donor records accurate.' },
+  { icon: 'hospital', title: 'My hospital', text: 'Your hospital’s details and district.', to: '/my-hospital' },
+  { icon: 'clipboard', title: 'Blood requests', text: 'Post requests and see how many donors were matched.', to: '/requests' },
+  { icon: 'users', title: 'Donor responses', text: 'Open a request to see who accepted and call them.', to: '/requests' },
 ]
 
 const ADMIN_FEATURES: Feature[] = [
-  { icon: 'hospital', title: 'Hospitals', text: 'Register hospitals and their districts.' },
-  { icon: 'users', title: 'Staff accounts', text: 'Link staff accounts to their hospital.' },
-  { icon: 'activity', title: 'Platform activity', text: 'Requests, responses and donations across the platform.' },
+  { icon: 'hospital', title: 'Hospitals', text: 'Register hospitals and switch them on or off.', to: '/hospitals' },
+  { icon: 'users', title: 'Staff accounts', text: 'Link staff accounts to their hospital.', to: '/hospitals' },
 ]
 
 function featuresFor(roles: string[]): Feature[] {
   if (roles.includes('platform_admin')) return ADMIN_FEATURES
   if (roles.includes('hospital_admin') || roles.includes('hospital_staff')) return HOSPITAL_FEATURES
   return DONOR_FEATURES
-}
-
-function PageShell({ children }: { children: ReactNode }) {
-  return (
-    <div className="bg-brand-50/60">
-      <div className="mx-auto max-w-7xl px-6 py-10">{children}</div>
-    </div>
-  )
 }
 
 function LoadingState() {
@@ -58,43 +51,40 @@ function LoadingState() {
   )
 }
 
-function ErrorState({ error, onRetry }: { error: ApiError; onRetry: () => void }) {
-  const { signIn } = useThunderID()
-  const expired = error.status === 401
-  const message = expired
-    ? 'Your session has expired. Please sign in again.'
-    : error.status === 0
-      ? 'We could not reach the BloodLink server. Please try again in a moment.'
-      : error.message
-
+function FeatureCard({ feature }: { feature: Feature }) {
   return (
-    <PageShell>
-      <section className="mx-auto max-w-xl rounded-3xl bg-white p-10 text-center shadow-sm ring-1 ring-line">
-        <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-brand-100 text-brand">
-          <Icon name="activity" className="size-7" />
-        </span>
-        <h1 className="mt-5 text-xl font-extrabold">We could not load your account</h1>
-        <p className="mt-2 text-muted">{message}</p>
-        <button
-          type="button"
-          onClick={expired ? () => signIn() : onRetry}
-          className="mt-6 rounded-lg bg-brand px-6 py-3 font-semibold text-white transition hover:bg-brand-dark"
-        >
-          {expired ? 'Sign in again' : 'Try again'}
-        </button>
-      </section>
-    </PageShell>
+    <Link
+      to={feature.to}
+      className="group block h-full rounded-3xl bg-white p-6 shadow-sm ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-md hover:ring-brand-200"
+    >
+      <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-100 text-brand">
+        <Icon name={feature.icon} className="size-6" />
+      </span>
+      <h3 className="mt-5 font-bold">{feature.title}</h3>
+      <p className="mt-1 text-sm text-muted">{feature.text}</p>
+      <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand">
+        Open
+        <Icon name="arrowRight" className="size-4 transition group-hover:translate-x-0.5" />
+      </span>
+    </Link>
   )
 }
 
 export default function AccountSummary() {
-  const result = useMe()
+  const { state, reload } = useResource<Me>('/me')
 
-  if (result.status === 'loading') return <LoadingState />
-  if (result.status === 'error') return <ErrorState error={result.error} onRetry={result.retry} />
+  if (state.status === 'loading') return <LoadingState />
+  if (state.status === 'error') {
+    return (
+      <PageShell>
+        <LoadError error={state.error} onRetry={reload} what="your account" />
+      </PageShell>
+    )
+  }
 
-  const { me } = result
-  const displayName = [me.givenName, me.familyName].filter(Boolean).join(' ') || me.email || 'BloodLink user'
+  const me = state.data
+  const features = featuresFor(me.roles)
+  const displayName = personName(me)
   const details = [
     { label: 'Name', value: displayName },
     { label: 'Email', value: me.email || 'Not provided' },
@@ -115,8 +105,7 @@ export default function AccountSummary() {
             Welcome back{me.givenName ? `, ${me.givenName}` : ''}
           </h1>
           <p className="mt-3 max-w-xl text-brand-100">
-            You are signed in to BloodLink. The tools for your role are being built and will
-            appear here in the next releases.
+            Here is what you can do in BloodLink today.
           </p>
         </div>
       </section>
@@ -141,18 +130,11 @@ export default function AccountSummary() {
         </section>
 
         <section>
-          <h2 className="font-bold">Coming to your dashboard</h2>
-          <ul className="mt-4 grid gap-4 sm:grid-cols-3">
-            {featuresFor(me.roles).map((feature) => (
-              <li key={feature.title} className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-line">
-                <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-100 text-brand">
-                  <Icon name={feature.icon} className="size-6" />
-                </span>
-                <h3 className="mt-5 font-bold">{feature.title}</h3>
-                <p className="mt-1 text-sm text-muted">{feature.text}</p>
-                <span className="mt-4 inline-block rounded-full bg-pending px-2.5 py-0.5 text-xs font-semibold text-ink">
-                  Coming soon
-                </span>
+          <h2 className="font-bold">Your tools</h2>
+          <ul className={`mt-4 grid gap-4 ${features.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
+            {features.map((feature) => (
+              <li key={feature.title}>
+                <FeatureCard feature={feature} />
               </li>
             ))}
           </ul>

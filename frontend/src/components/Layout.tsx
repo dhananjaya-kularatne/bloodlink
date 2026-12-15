@@ -1,6 +1,16 @@
-import { Outlet } from 'react-router'
+import { useEffect } from 'react'
+import { Outlet, useLocation } from 'react-router'
 import Footer from './Footer.tsx'
 import Header from './Header.tsx'
+
+// Each new page starts at the top. Links to a #section keep their own scrolling.
+function ScrollToTop() {
+  const { pathname, hash } = useLocation()
+  useEffect(() => {
+    if (!hash) window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [pathname, hash])
+  return null
+}
 
 export default function Layout() {
   return (
@@ -16,6 +26,7 @@ export default function Layout() {
         <Outlet />
       </main>
       <Footer />
+      <ScrollToTop />
     </div>
   )
 }
