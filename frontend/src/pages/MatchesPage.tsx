@@ -63,7 +63,7 @@ export default function MatchesPage() {
             </span>
             <h2 className="mt-5 font-bold">How matching works</h2>
             <p className="mt-2 text-sm text-muted">
-              You are matched to a request when your blood group can help, you live in the hospital’s district, you
+              You are matched to a request when your blood group can help, your profile’s district is the hospital’s district, you
               are available, and you are eligible to give by age and time since your last donation.
             </p>
             <p className="mt-4 border-t border-line pt-4 text-sm text-muted">
