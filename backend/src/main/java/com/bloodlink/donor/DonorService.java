@@ -63,6 +63,8 @@ public class DonorService {
 	@Transactional
 	public void recordDonation(UUID donorProfileId, LocalDate day) {
 		profiles.findById(donorProfileId).orElseThrow().recordDonation(day, now());
+		// They must now wait, so their unanswered matches elsewhere are withdrawn.
+		matcher.refreshMatches(donorProfileId);
 	}
 
 	// Matching applies the 18 to 60 rule; this only catches impossible dates.

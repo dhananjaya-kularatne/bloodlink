@@ -107,7 +107,7 @@ export default function RequestsPage() {
             <ul className="mt-3 space-y-2.5 text-sm text-muted">
               {[
                 'Their blood group can give to the group you need',
-                'They live in your hospital’s district',
+                'Their profile’s district is your hospital’s district',
                 'They have marked themselves available',
                 'Their last donation was at least 4 months ago',
                 'They are between 18 and 60 years old',

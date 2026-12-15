@@ -8,6 +8,7 @@ import Icon from '../components/Icon.tsx'
 import { buttonClass, inputClass } from '../components/styles.ts'
 import { Alert, Card, Field, LoadError, LoadingCards, PageHeader, PageShell } from '../components/ui.tsx'
 import { formatDate, isoDate, parseDate } from '../dates.ts'
+import { nextDonationDate } from '../eligibility.ts'
 import { DISTRICTS } from '../labels.ts'
 
 function yearsAgo(years: number): string {
@@ -69,8 +70,8 @@ export default function DonorProfilePage() {
               </span>
               <h2 className="mt-5 font-bold">Who can see this</h2>
               <p className="mt-2 text-sm text-muted">
-                Only you. Hospitals see your blood group and district when you are matched, and your name and
-                phone number only after you accept their request.
+                Only you. Hospitals see nothing about you when you are matched. If you accept a request, that
+                hospital sees your name, phone number and blood group. Your district and date of birth stay private.
               </p>
             </Card>
           </div>
@@ -294,11 +295,7 @@ function AvailabilityCard(props: {
 /** Shows the matching rules that apply to this donor, worked out from their saved dates. */
 function EligibilityCard({ profile }: { profile: DonorProfile | null }) {
   const [today] = useState(() => new Date())
-  let nextDonation: Date | null = null
-  if (profile?.lastDonationDate) {
-    nextDonation = parseDate(profile.lastDonationDate)
-    nextDonation.setMonth(nextDonation.getMonth() + 4)
-  }
+  const nextDonation = profile?.lastDonationDate ? nextDonationDate(profile.lastDonationDate) : null
   let age: number | null = null
   if (profile) {
     const born = parseDate(profile.dateOfBirth)
