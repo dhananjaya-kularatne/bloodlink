@@ -2,7 +2,10 @@ package com.bloodlink.user;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
+
 import com.bloodlink.TestcontainersConfiguration;
+import com.bloodlink.auth.Role;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -73,6 +76,31 @@ class UserServiceTest {
 		assertThat(user.getEmail()).isNull();
 		assertThat(user.getGivenName()).isNull();
 		assertThat(user.getFamilyName()).isNull();
+	}
+
+	@Test
+	void hospitalRoleFollowsTheLatestToken() {
+		AppUser user = userService.syncFromToken(token("staff@example.com", List.of("hospital_staff")));
+		assertThat(user.getHospitalRole()).isEqualTo(Role.HOSPITAL_STAFF);
+
+		userService.syncFromToken(token("staff@example.com", List.of("hospital_staff", "hospital_admin")));
+		assertThat(users.findById(user.getId()).orElseThrow().getHospitalRole()).isEqualTo(Role.HOSPITAL_ADMIN);
+
+		userService.syncFromToken(token("staff@example.com", List.of()));
+		assertThat(users.findById(user.getId()).orElseThrow().getHospitalRole()).isNull();
+	}
+
+	@Test
+	void platformAdminsAndDonorsHaveNoHospitalRole() {
+		assertThat(userService.syncFromToken(token("pa@example.com", List.of("platform_admin"))).getHospitalRole())
+				.isNull();
+	}
+
+	private static Jwt token(String email, List<String> roles) {
+		return Jwt.withTokenValue("token").header("alg", "RS256").subject(SUBJECT)
+				.claim("email", email)
+				.claim("roles", roles)
+				.build();
 	}
 
 	private static Jwt token(String email, String givenName, String familyName) {

@@ -21,14 +21,14 @@ const DONOR_FEATURES: Feature[] = [
 ]
 
 const HOSPITAL_FEATURES: Feature[] = [
-  { icon: 'hospital', title: 'My hospital', text: 'Your hospital’s details and district.', to: '/my-hospital' },
+  { icon: 'hospital', title: 'My hospital', text: 'Your hospital’s details. Hospital admins also manage its staff and admins here.', to: '/my-hospital' },
   { icon: 'clipboard', title: 'Blood requests', text: 'Post requests and see how many donors were matched.', to: '/requests' },
   { icon: 'users', title: 'Donor responses', text: 'Open a request to see who accepted and call them.', to: '/requests' },
 ]
 
 const ADMIN_FEATURES: Feature[] = [
   { icon: 'hospital', title: 'Hospitals', text: 'Register hospitals and switch them on or off.', to: '/hospitals' },
-  { icon: 'users', title: 'Staff accounts', text: 'Link staff accounts to their hospital.', to: '/hospitals' },
+  { icon: 'users', title: 'Staff accounts', text: 'Link each hospital’s first admin.', to: '/hospitals' },
 ]
 
 function featuresFor(roles: string[]): Feature[] {

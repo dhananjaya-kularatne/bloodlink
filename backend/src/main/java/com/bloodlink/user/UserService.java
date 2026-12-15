@@ -41,13 +41,15 @@ public class UserService {
 		return users.findByHospitalIdOrderByGivenNameAscFamilyNameAsc(hospitalId);
 	}
 
-	/** Links the account with this email to a hospital. The person must have signed in once. */
+	/** Links the hospital admin or staff account with this email. The person must have signed in once. */
 	@Transactional
 	public AppUser linkToHospital(String email, UUID hospitalId) {
-		List<AppUser> matches = users.findByEmailIgnoreCase(email.strip());
+		List<AppUser> matches = users.findByEmailIgnoreCase(email.strip()).stream()
+				.filter(user -> user.getHospitalRole() != null)
+				.toList();
 		if (matches.isEmpty()) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND,
-					"No one has signed in with this email yet. Ask them to sign in to BloodLink once, then try again.");
+					"No hospital account uses this email. They need a hospital admin or staff role and must sign in to BloodLink once.");
 		}
 		if (matches.size() > 1) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "More than one account uses this email.");
@@ -63,11 +65,24 @@ public class UserService {
 
 	@Transactional
 	public void unlinkFromHospital(UUID userId, UUID hospitalId) {
-		AppUser user = users.findById(userId)
+		memberOf(userId, hospitalId).assignHospital(null, now());
+	}
+
+	/** Removes a member for a hospital admin, who can remove anyone at their hospital except themselves. */
+	@Transactional
+	public void unlinkFromOwnHospital(UUID userId, AppUser admin) {
+		if (userId.equals(admin.getId())) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"You can't remove yourself. Ask another admin of your hospital or the platform admin.");
+		}
+		memberOf(userId, admin.getHospitalId()).assignHospital(null, now());
+	}
+
+	private AppUser memberOf(UUID userId, UUID hospitalId) {
+		return users.findById(userId)
 				.filter(found -> hospitalId.equals(found.getHospitalId()))
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
 						"This account is not linked to this hospital."));
-		user.assignHospital(null, now());
 	}
 
 	private AppUser findOrCreate(Jwt jwt) {

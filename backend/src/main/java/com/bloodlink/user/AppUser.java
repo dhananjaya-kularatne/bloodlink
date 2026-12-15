@@ -4,8 +4,11 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
+import com.bloodlink.auth.Role;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -30,6 +33,10 @@ public class AppUser {
 
 	private String familyName;
 
+	// HOSPITAL_ADMIN or HOSPITAL_STAFF from the latest token; null for everyone else.
+	@Enumerated(EnumType.STRING)
+	private Role hospitalRole;
+
 	// Set by the platform admin for hospital admins and staff; null for everyone else.
 	private UUID hospitalId;
 
@@ -47,20 +54,23 @@ public class AppUser {
 		this.email = profile.email();
 		this.givenName = profile.givenName();
 		this.familyName = profile.familyName();
+		this.hospitalRole = profile.hospitalRole();
 		this.createdAt = now;
 		this.updatedAt = now;
 	}
 
-	// Keeps name and email in step with Choreo IAM, touching the row only when they change.
+	// Keeps name, email and hospital role in step with Choreo IAM, touching the row only when they change.
 	void updateProfile(IamProfile profile, Instant now) {
 		if (Objects.equals(email, profile.email())
 				&& Objects.equals(givenName, profile.givenName())
-				&& Objects.equals(familyName, profile.familyName())) {
+				&& Objects.equals(familyName, profile.familyName())
+				&& hospitalRole == profile.hospitalRole()) {
 			return;
 		}
 		this.email = profile.email();
 		this.givenName = profile.givenName();
 		this.familyName = profile.familyName();
+		this.hospitalRole = profile.hospitalRole();
 		this.updatedAt = now;
 	}
 
@@ -89,6 +99,10 @@ public class AppUser {
 
 	public String getFamilyName() {
 		return familyName;
+	}
+
+	public Role getHospitalRole() {
+		return hospitalRole;
 	}
 
 	public UUID getHospitalId() {

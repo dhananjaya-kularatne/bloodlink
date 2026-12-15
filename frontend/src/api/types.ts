@@ -26,6 +26,7 @@ export interface Member {
   email: string | null
   givenName: string | null
   familyName: string | null
+  role: 'hospital_admin' | 'hospital_staff' | null
 }
 
 export interface DonorProfile {

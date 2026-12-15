@@ -46,7 +46,7 @@ export default function RequestsPage() {
       {state.status === 'error' &&
         (state.error.status === 403 ? (
           <MessagePanel icon="hospital" title="Not linked to a hospital yet">
-            Ask the platform admin to link your account to your hospital, then reload this page.
+            Ask your hospital admin or the platform admin to link your account to your hospital, then reload this page.
           </MessagePanel>
         ) : (
           <LoadError error={state.error} onRetry={reload} what="your hospital's requests" />
