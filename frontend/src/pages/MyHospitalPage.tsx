@@ -9,7 +9,7 @@ import { buttonClass, inputClass } from '../components/styles.ts'
 import { Alert, Card, Field, LoadError, LoadingCards, MessagePanel, PageHeader, PageShell, StatusBadge } from '../components/ui.tsx'
 import { DISTRICTS, districtLabel } from '../labels.ts'
 
-/** Hospital admins and staff: their own hospital. Only admins can edit it and manage its staff. */
+/** Hospital admins and staff: their own hospital. Only admins can edit it and manage its members. */
 export default function MyHospitalPage() {
   const profile = useProfile()
   const isAdmin = profile?.roles.includes('hospital_admin') ?? false
@@ -68,9 +68,9 @@ export default function MyHospitalPage() {
             {isAdmin && (
               <StaffCard
                 path="/hospitals/mine/members"
-                hint="They need the hospital staff role and must have signed in to BloodLink once."
+                hint="They need a hospital admin or staff role and must have signed in to BloodLink once."
                 emptyText="No staff are linked yet. Link your blood bank staff by their email."
-                canRemove={(member) => member.role !== 'hospital_admin'}
+                canRemove={(member) => member.email?.toLowerCase() !== profile?.email.toLowerCase()}
               />
             )}
           </div>
@@ -81,13 +81,13 @@ export default function MyHospitalPage() {
             </span>
             {isAdmin ? (
               <>
-                <h2 className="mt-5 font-bold">Adding a staff member</h2>
+                <h2 className="mt-5 font-bold">Adding staff or admins</h2>
                 <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-muted">
-                  <li>Ask the platform admin to give their account the hospital staff role.</li>
+                  <li>Ask the platform admin to give their account the hospital staff or admin role.</li>
                   <li>They sign in to BloodLink once.</li>
                   <li>Link them here by their email.</li>
                 </ol>
-                <p className="mt-4 text-sm text-muted">Only the platform admin can add or remove hospital admins.</p>
+                <p className="mt-4 text-sm text-muted">You can remove anyone except yourself.</p>
               </>
             ) : (
               <>
