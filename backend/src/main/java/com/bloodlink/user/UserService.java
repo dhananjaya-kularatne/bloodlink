@@ -3,8 +3,10 @@ package com.bloodlink.user;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
+import com.bloodlink.auth.Role;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -41,13 +43,20 @@ public class UserService {
 		return users.findByHospitalIdOrderByGivenNameAscFamilyNameAsc(hospitalId);
 	}
 
-	/** Links the account with this email to a hospital. The person must have signed in once. */
+	/** Links the hospital admin or staff account with this email. The person must have signed in once. */
 	@Transactional
 	public AppUser linkToHospital(String email, UUID hospitalId) {
-		List<AppUser> matches = users.findByEmailIgnoreCase(email.strip());
+		return link(email, hospitalId, Set.of(Role.HOSPITAL_ADMIN, Role.HOSPITAL_STAFF),
+				"No hospital account uses this email. Give them a hospital role in Choreo, then ask them to sign in to BloodLink once.");
+	}
+
+	// Only accounts whose latest sign-in had one of these roles count, so donors can't be linked or found.
+	private AppUser link(String email, UUID hospitalId, Set<Role> roles, String notFound) {
+		List<AppUser> matches = users.findByEmailIgnoreCase(email.strip()).stream()
+				.filter(user -> user.getHospitalRole() != null && roles.contains(user.getHospitalRole()))
+				.toList();
 		if (matches.isEmpty()) {
-			throw new ResponseStatusException(HttpStatus.NOT_FOUND,
-					"No one has signed in with this email yet. Ask them to sign in to BloodLink once, then try again.");
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, notFound);
 		}
 		if (matches.size() > 1) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "More than one account uses this email.");

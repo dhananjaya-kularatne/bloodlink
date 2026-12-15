@@ -34,6 +34,9 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 @Import(TestcontainersConfiguration.class)
 class HospitalMembersTest {
 
+	private static final String NO_HOSPITAL_ACCOUNT =
+			"No hospital account uses this email. Give them a hospital role in Choreo, then ask them to sign in to BloodLink once.";
+
 	@Autowired
 	private MockMvc mvc;
 
@@ -76,8 +79,19 @@ class HospitalMembersTest {
 	void emailThatNeverSignedInIs404() throws Exception {
 		mvc.perform(addMember(colombo, "nobody@example.com"))
 				.andExpect(status().isNotFound())
-				.andExpect(jsonPath("$.detail").value(
-						"No one has signed in with this email yet. Ask them to sign in to BloodLink once, then try again."));
+				.andExpect(jsonPath("$.detail").value(NO_HOSPITAL_ACCOUNT));
+	}
+
+	@Test
+	void donorsAndPlatformAdminsCannotBeLinked() throws Exception {
+		signIn(donor("d"));
+		signIn(platformAdmin("other-pa"));
+
+		mvc.perform(addMember(colombo, "d@example.com"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.detail").value(NO_HOSPITAL_ACCOUNT));
+		mvc.perform(addMember(colombo, "other-pa@example.com"))
+				.andExpect(status().isNotFound());
 	}
 
 	@Test
