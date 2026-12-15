@@ -65,11 +65,12 @@ cd backend
 ## Features
 
 - **Sign-in** with Choreo IAM. Donors create their own accounts; staff accounts get their role in Choreo.
-- **Platform admin:** registers hospitals, switches them on or off, and links staff accounts to their hospital.
+- **Platform admin:** registers hospitals, switches them on or off, and links each hospital's admin (and staff, if needed).
 - **Hospital admin and staff:**
   - post blood requests;
   - see the donors matched to them, with name and phone only after a donor accepts;
   - mark donations and fulfilled requests. Only the hospital admin can cancel a request.
+- **Hospital admins** also add and remove their own staff by email. Only accounts with the staff role can be added, so the form never reveals who is a donor.
 - **Donors:** keep a profile with an availability switch, accept or decline matched requests, and see their donation history.
 - **Matching** checks five things: a compatible blood group, the hospital's district, availability, at least 4 months since the last donation, and an age of 18 to 60.
   - It runs when a request is posted, and again when a donor changes their profile or availability.
