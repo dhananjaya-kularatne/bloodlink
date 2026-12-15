@@ -19,6 +19,13 @@ const MATCH_STYLES: Record<MatchStatus, { label: string; className: string }> = 
   DONATED: { label: 'Donated', className: 'bg-success/10 text-success' },
 }
 
+// A pending donor on a closed request will never answer.
+const NO_ANSWER = { label: 'No answer', className: 'bg-quiet/10 text-quiet' }
+
+function matchStyle(donor: DonorMatch, request: BloodRequest) {
+  return donor.status === 'PENDING' && request.status !== 'OPEN' ? NO_ANSWER : MATCH_STYLES[donor.status]
+}
+
 // Donors who said yes come first, then those still deciding.
 const ORDER: MatchStatus[] = ['ACCEPTED', 'DONATED', 'PENDING', 'DECLINED']
 
@@ -216,15 +223,16 @@ function DonorList(props: { request: BloodRequest; donors: DonorMatch[]; onChang
   const sorted = [...props.donors].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status))
   // Only anonymous donors get a number, counted in the order they were matched.
   const anonymous = props.donors.filter((donor) => !donor.name)
+  const pendingLabel = props.request.status === 'OPEN' ? MATCH_STYLES.PENDING.label : NO_ANSWER.label
   const counts = ORDER.map((status) => ({
-    status,
+    label: status === 'PENDING' ? pendingLabel : MATCH_STYLES[status].label,
     count: props.donors.filter((donor) => donor.status === status).length,
   })).filter(({ count }) => count > 0)
 
   return (
     <>
       <p className="mt-2 text-sm text-muted">
-        {counts.map(({ status, count }) => `${count} ${MATCH_STYLES[status].label.toLowerCase()}`).join(' · ')}
+        {counts.map(({ label, count }) => `${count} ${label.toLowerCase()}`).join(' · ')}
       </p>
       <ul className="mt-4 space-y-3">
         {sorted.map((donor) => (
@@ -248,7 +256,7 @@ function DonorRow(props: { request: BloodRequest; donor: DonorMatch; number: num
   const [confirming, setConfirming] = useState(false)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
-  const style = MATCH_STYLES[donor.status]
+  const style = matchStyle(donor, props.request)
   const canMarkDonated = donor.status === 'ACCEPTED' && props.request.status !== 'CANCELLED'
 
   const markDonated = async () => {
@@ -295,7 +303,11 @@ function DonorRow(props: { request: BloodRequest; donor: DonorMatch; number: num
             </a>
           ) : (
             <p className="mt-1 text-sm text-muted">
-              {donor.status === 'DECLINED' ? 'Can’t help with this request.' : 'Name and phone appear if they accept.'}
+              {donor.status === 'DECLINED'
+                ? 'Can’t help with this request.'
+                : props.request.status === 'OPEN'
+                  ? 'Name and phone appear if they accept.'
+                  : 'Didn’t answer before the request closed.'}
             </p>
           )}
         </div>
