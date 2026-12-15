@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { type ApiError, toApiError, useApi } from '../api/client.ts'
-import type { MatchedRequest, MatchStatus, RequestStatus } from '../api/types.ts'
-import { useResource } from '../api/useResource.ts'
+import type { DonorProfile, MatchedRequest, MatchStatus, RequestStatus } from '../api/types.ts'
+import { type ResourceState, useResource } from '../api/useResource.ts'
 import Icon from '../components/Icon.tsx'
 import { buttonClass } from '../components/styles.ts'
 import { Alert, Card, LoadError, LoadingCards, PageHeader, PageShell } from '../components/ui.tsx'
-import { formatDate } from '../dates.ts'
+import { formatDate, isoDate } from '../dates.ts'
+import { MONTHS_BETWEEN_DONATIONS, nextDonationDate } from '../eligibility.ts'
 import { bloodGroupLabel, districtLabel } from '../labels.ts'
 
 const STATUS_STYLES: Record<MatchStatus, { label: string; className: string }> = {
@@ -25,6 +26,7 @@ const CLOSED_LABELS: Record<Exclude<RequestStatus, 'OPEN'>, string> = {
 /** Donors: the hospital requests they were matched to, with only what they need to decide. */
 export default function MatchesPage() {
   const { state, reload, setData } = useResource<MatchedRequest[]>('/donors/me/matches')
+  const profile = useResource<DonorProfile>('/donors/me')
 
   const replace = (answered: MatchedRequest) => {
     if (state.status === 'ready') setData(state.data.map((match) => (match.id === answered.id ? answered : match)))
@@ -44,20 +46,7 @@ export default function MatchesPage() {
       {state.status === 'ready' && (
         <div className="mt-8 grid items-start gap-8 lg:grid-cols-[2fr_1fr]">
           {state.data.length === 0 ? (
-            <Card className="text-center">
-              <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-brand-100 text-brand">
-                <Icon name="bell" className="size-7" />
-              </span>
-              <h2 className="mt-5 text-xl font-extrabold">No requests for you yet</h2>
-              <p className="mx-auto mt-2 max-w-md text-muted">
-                When a hospital in your district needs blood you can give, the request appears here. Keep your
-                profile up to date and your availability switched on.
-              </p>
-              <Link to="/profile" className={`${buttonClass('secondary')} mt-6`}>
-                Check my profile
-                <Icon name="arrowRight" className="size-4" />
-              </Link>
-            </Card>
+            <NoMatches profile={profile.state} />
           ) : (
             <ul className="space-y-4">
               {state.data.map((match) => (
@@ -89,6 +78,46 @@ export default function MatchesPage() {
         </div>
       )}
     </PageShell>
+  )
+}
+
+/** Explains why no requests are reaching the donor, when the profile shows a reason. */
+function NoMatches({ profile }: { profile: ResourceState<DonorProfile> }) {
+  const [today] = useState(() => isoDate(new Date()))
+  let title = 'No requests for you yet'
+  let text =
+    'When a hospital in your district needs blood you can give, the request appears here. Keep your profile up to date and your availability switched on.'
+  let action = 'Check my profile'
+
+  if (profile.status === 'error' && profile.error.status === 404) {
+    title = 'Create your donor profile first'
+    text = 'Hospitals are matched with donors by blood group and district, so add yours to start receiving requests.'
+    action = 'Create my profile'
+  } else if (profile.status === 'ready') {
+    const last = profile.data.lastDonationDate
+    const next = last ? nextDonationDate(last) : null
+    if (next && isoDate(next) > today) {
+      title = `You can be matched again from ${formatDate(next)}`
+      text = `Donors wait ${MONTHS_BETWEEN_DONATIONS} months between donations. Requests will start appearing here from that date.`
+    } else if (!profile.data.available) {
+      title = 'Your availability is switched off'
+      text = 'Switch it on in your profile and you’ll be matched to requests in your district.'
+      action = 'Switch it on'
+    }
+  }
+
+  return (
+    <Card className="text-center">
+      <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-brand-100 text-brand">
+        <Icon name="bell" className="size-7" />
+      </span>
+      <h2 className="mt-5 text-xl font-extrabold">{title}</h2>
+      <p className="mx-auto mt-2 max-w-md text-muted">{text}</p>
+      <Link to="/profile" className={`${buttonClass('secondary')} mt-6`}>
+        {action}
+        <Icon name="arrowRight" className="size-4" />
+      </Link>
+    </Card>
   )
 }
 

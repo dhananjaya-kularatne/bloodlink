@@ -5,17 +5,9 @@ import { type ResourceState, useResource } from '../api/useResource.ts'
 import Icon from '../components/Icon.tsx'
 import { buttonClass } from '../components/styles.ts'
 import { Card, LoadError, LoadingCards, PageHeader, PageShell } from '../components/ui.tsx'
-import { formatDate, isoDate, parseDate } from '../dates.ts'
+import { formatDate, isoDate } from '../dates.ts'
+import { MONTHS_BETWEEN_DONATIONS, nextDonationDate } from '../eligibility.ts'
 import { districtLabel } from '../labels.ts'
-
-const MONTHS_BETWEEN_DONATIONS = 4
-
-// The first day the gap has passed, by the server's rule: 31 October gives 1 March, not 3 March.
-function nextDonationDate(last: string): Date {
-  const date = parseDate(last)
-  const next = new Date(date.getFullYear(), date.getMonth() + MONTHS_BETWEEN_DONATIONS, date.getDate())
-  return next.getDate() === date.getDate() ? next : new Date(next.getFullYear(), next.getMonth(), 1)
-}
 
 /** Donors: the donations hospitals confirmed, and when they can give again. */
 export default function DonationsPage() {

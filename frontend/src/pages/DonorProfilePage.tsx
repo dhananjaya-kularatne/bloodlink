@@ -8,6 +8,7 @@ import Icon from '../components/Icon.tsx'
 import { buttonClass, inputClass } from '../components/styles.ts'
 import { Alert, Card, Field, LoadError, LoadingCards, PageHeader, PageShell } from '../components/ui.tsx'
 import { formatDate, isoDate, parseDate } from '../dates.ts'
+import { nextDonationDate } from '../eligibility.ts'
 import { DISTRICTS } from '../labels.ts'
 
 function yearsAgo(years: number): string {
@@ -294,11 +295,7 @@ function AvailabilityCard(props: {
 /** Shows the matching rules that apply to this donor, worked out from their saved dates. */
 function EligibilityCard({ profile }: { profile: DonorProfile | null }) {
   const [today] = useState(() => new Date())
-  let nextDonation: Date | null = null
-  if (profile?.lastDonationDate) {
-    nextDonation = parseDate(profile.lastDonationDate)
-    nextDonation.setMonth(nextDonation.getMonth() + 4)
-  }
+  const nextDonation = profile?.lastDonationDate ? nextDonationDate(profile.lastDonationDate) : null
   let age: number | null = null
   if (profile) {
     const born = parseDate(profile.dateOfBirth)
