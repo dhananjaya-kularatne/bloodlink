@@ -88,7 +88,7 @@ const FAQS = [
   {
     question: 'How does a hospital join BloodLink?',
     answer:
-      'The BloodLink administrator registers the hospital, then links its blood bank staff’s accounts to it.',
+      'The BloodLink administrator registers the hospital and links its hospital admin. The hospital admin then adds the blood bank staff.',
   },
   {
     question: 'Is BloodLink a real medical service?',
