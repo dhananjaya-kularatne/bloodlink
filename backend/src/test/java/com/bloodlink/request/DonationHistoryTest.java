@@ -9,6 +9,7 @@ import static com.bloodlink.request.BloodRequestTest.create;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -23,9 +24,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.RequestBuilder;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -94,6 +97,29 @@ class DonationHistoryTest {
 				.andExpect(jsonPath("$", hasSize(0)));
 		mvc.perform(get("/api/v1/donors/me/donations").with(hospitalStaff("staff")))
 				.andExpect(status().isForbidden());
+	}
+
+	@Test
+	void donorCannotMoveARecordedDonationBack() throws Exception {
+		String request = newRequest();
+		markDonated(request, acceptLatest("nimal"));
+
+		for (String earlier : new String[] { "null", "\"" + TODAY.minusMonths(5) + "\"" }) {
+			mvc.perform(saveProfile("nimal", earlier))
+					.andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.startsWith(
+							"A hospital recorded your donation on")));
+		}
+		mvc.perform(saveProfile("nimal", "\"" + TODAY + "\"")).andExpect(status().isOk());
+	}
+
+	private RequestBuilder saveProfile(String donorName, String lastDonation) {
+		return put("/api/v1/donors/me").with(donor(donorName))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+						{"bloodGroup": "O_NEG", "district": "COLOMBO", "phone": "0771234567",
+						 "dateOfBirth": "%s", "lastDonationDate": %s, "available": true}
+						""".formatted(TODAY.minusYears(30), lastDonation));
 	}
 
 	private String newRequest() throws Exception {

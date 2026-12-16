@@ -27,6 +27,9 @@ public class AppUser {
 	@Column(nullable = false, unique = true, updatable = false)
 	private String iamSubject;
 
+	// Null until a token or Choreo IAM tells us.
+	private String username;
+
 	private String email;
 
 	private String givenName;
@@ -57,6 +60,7 @@ public class AppUser {
 
 	AppUser(String iamSubject, IamProfile profile, Instant now) {
 		this.iamSubject = iamSubject;
+		this.username = profile.username();
 		this.email = profile.email();
 		this.givenName = profile.givenName();
 		this.familyName = profile.familyName();
@@ -69,13 +73,17 @@ public class AppUser {
 	// Keeps the profile in step with Choreo IAM, touching the row only when something changes.
 	void updateProfile(IamProfile profile, Instant now) {
 		Role tokenRole = issuedBeforeRoleChange(profile) ? hospitalRole : profile.hospitalRole();
-		if (Objects.equals(email, profile.email())
+		// Tokens may not carry the username, so a missing one keeps what we have.
+		String tokenUsername = profile.username() == null ? username : profile.username();
+		if (Objects.equals(username, tokenUsername)
+				&& Objects.equals(email, profile.email())
 				&& Objects.equals(givenName, profile.givenName())
 				&& Objects.equals(familyName, profile.familyName())
 				&& hospitalRole == tokenRole
 				&& platformAdmin == profile.platformAdmin()) {
 			return;
 		}
+		this.username = tokenUsername;
 		this.email = profile.email();
 		this.givenName = profile.givenName();
 		this.familyName = profile.familyName();
@@ -87,6 +95,11 @@ public class AppUser {
 	// A token without an issue time counts as old, so it can't undo a role given in BloodLink.
 	private boolean issuedBeforeRoleChange(IamProfile profile) {
 		return roleAssignedAt != null && (profile.issuedAt() == null || profile.issuedAt().isBefore(roleAssignedAt));
+	}
+
+	void setUsername(String username, Instant now) {
+		this.username = username;
+		this.updatedAt = now;
 	}
 
 	void joinHospital(UUID hospitalId, Role role, Instant now) {
@@ -106,6 +119,10 @@ public class AppUser {
 
 	public String getIamSubject() {
 		return iamSubject;
+	}
+
+	public String getUsername() {
+		return username;
 	}
 
 	public String getEmail() {

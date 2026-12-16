@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { ApiError, clearFieldError, toApiError, useApi } from '../api/client.ts'
 import type { BloodGroup, BloodRequest, Urgency } from '../api/types.ts'
@@ -8,6 +8,7 @@ import BloodGroupPicker from '../components/BloodGroupPicker.tsx'
 import Icon from '../components/Icon.tsx'
 import { buttonClass, inputClass } from '../components/styles.ts'
 import { Alert, Card, Field, LoadError, LoadingCards, MessagePanel, PageHeader, PageShell } from '../components/ui.tsx'
+import { useScrollToFirstError } from '../components/useScrollToFirstError.ts'
 import { formatDate, isoDate } from '../dates.ts'
 import { bloodGroupLabel } from '../labels.ts'
 import { matchedText, REQUEST_STATUS_STYLES, requestTitle } from '../requests.ts'
@@ -179,6 +180,8 @@ function NewRequestForm(props: { onCancel: () => void; onPosted: (request: Blood
 
   const fieldError = (name: string) => error?.fieldErrors[name]
   const edited = (name: string) => setError((current) => clearFieldError(current, name))
+  const formRef = useRef<HTMLFormElement>(null)
+  useScrollToFirstError(formRef, error)
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -202,14 +205,9 @@ function NewRequestForm(props: { onCancel: () => void; onPosted: (request: Blood
 
   return (
     <Card>
-      <form onSubmit={submit} noValidate>
+      <form ref={formRef} onSubmit={submit} noValidate>
         <h2 className="text-lg font-bold">New blood request</h2>
         <p className="mt-1 text-sm text-muted">Matching donors are found as soon as you post it.</p>
-        {error && Object.keys(error.fieldErrors).length === 0 && (
-          <div className="mt-5">
-            <Alert tone="error">{error.message}</Alert>
-          </div>
-        )}
 
         <div className="mt-6">
           <BloodGroupPicker
@@ -305,6 +303,11 @@ function NewRequestForm(props: { onCancel: () => void; onPosted: (request: Blood
           </Field>
         </div>
 
+        {error && Object.keys(error.fieldErrors).length === 0 && (
+          <div className="mt-6">
+            <Alert tone="error">{error.message}</Alert>
+          </div>
+        )}
         <div className="mt-6 flex justify-end gap-3">
           <button type="button" onClick={props.onCancel} className={buttonClass('secondary')}>
             Cancel
