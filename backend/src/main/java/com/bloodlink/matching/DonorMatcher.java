@@ -83,6 +83,12 @@ public class DonorMatcher {
 		matches.saveAll(requestIds.stream().map(id -> new RequestMatch(id, donor.getId(), now)).toList());
 	}
 
+	/** The latest donation a hospital recorded for this donor profile, if any. */
+	@Transactional(readOnly = true)
+	public Optional<LocalDate> latestRecordedDonation(UUID donorProfileId) {
+		return matches.latestDonation(donorProfileId);
+	}
+
 	/** How many donors each request was matched to; requests with none map to 0. */
 	@Transactional(readOnly = true)
 	public Map<UUID, Integer> matchCounts(Collection<UUID> requestIds) {

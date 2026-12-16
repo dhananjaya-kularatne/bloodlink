@@ -3,7 +3,9 @@ package com.bloodlink.donor;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.Locale;
 import java.util.UUID;
 
 import com.bloodlink.matching.DonorMatcher;
@@ -21,6 +23,8 @@ public class DonorService {
 	private static final int MIN_AGE = 16;
 
 	private static final int MAX_AGE = 100;
+
+	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH);
 
 	private final DonorProfileRepository profiles;
 
@@ -47,6 +51,9 @@ public class DonorService {
 		checkDates(request);
 		DonorProfile profile = profiles.findByUserId(user.getId())
 				.orElseGet(() -> new DonorProfile(user.getId(), now()));
+		if (profile.getId() != null) {
+			checkRecordedDonation(profile.getId(), request.lastDonationDate());
+		}
 		profile.update(request, normalisePhone(request.phone()), now());
 		DonorProfile saved = profiles.save(profile);
 		matcher.refreshMatches(saved.getId());
@@ -73,6 +80,16 @@ public class DonorService {
 	@EventListener
 	void onHospitalRoleChanged(HospitalRoleChanged event) {
 		profiles.findByUserId(event.userId()).ifPresent(profile -> matcher.refreshMatches(profile.getId()));
+	}
+
+	// A donation a hospital recorded can't be undone by the donor, or they could skip the 4-month wait.
+	private void checkRecordedDonation(UUID profileId, LocalDate lastDonation) {
+		matcher.latestRecordedDonation(profileId).ifPresent(recorded -> {
+			if (lastDonation == null || lastDonation.isBefore(recorded)) {
+				throw badRequest("A hospital recorded your donation on " + DAY.format(recorded)
+						+ ". Your last donation date can't be earlier than that.");
+			}
+		});
 	}
 
 	// Matching applies the 18 to 60 rule; this only catches impossible dates.
