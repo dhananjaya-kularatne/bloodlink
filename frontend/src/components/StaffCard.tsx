@@ -27,6 +27,8 @@ export default function StaffCard(props: {
   const [linking, setLinking] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  // The member whose remove button was clicked once; a second click confirms.
+  const [confirming, setConfirming] = useState<string | null>(null)
 
   const members = state.status === 'ready' ? state.data : []
 
@@ -51,6 +53,7 @@ export default function StaffCard(props: {
   }
 
   const unlink = async (member: Member) => {
+    setConfirming(null)
     setError(null)
     setNotice(null)
     try {
@@ -86,7 +89,7 @@ export default function StaffCard(props: {
         ) : (
           <ul className="mt-4 divide-y divide-line">
             {members.map((member) => (
-              <li key={member.id} className="flex items-center gap-3 py-3">
+              <li key={member.id} className="flex flex-wrap items-center gap-3 py-3">
                 <Avatar name={personName(member)} />
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-2 text-sm font-semibold">
@@ -98,16 +101,35 @@ export default function StaffCard(props: {
                   {member.username && <p className="truncate text-sm font-medium text-ink/80">{member.username}</p>}
                   <p className="text-sm break-all text-muted">{member.email}</p>
                 </div>
-                {props.canRemove(member) && (
-                  <button
-                    type="button"
-                    onClick={() => unlink(member)}
-                    aria-label={`Remove ${personName(member)} from this hospital`}
-                    className="rounded-lg p-2 text-muted transition hover:bg-brand-50 hover:text-brand"
-                  >
-                    <Icon name="trash" className="size-4" />
-                  </button>
-                )}
+                {props.canRemove(member) &&
+                  (confirming === member.id ? (
+                    <span className="flex basis-full items-center justify-end gap-1.5">
+                      <span className="mr-auto text-sm text-muted">Remove from this hospital?</span>
+                      <button
+                        type="button"
+                        onClick={() => unlink(member)}
+                        className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-dark"
+                      >
+                        Remove
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirming(null)}
+                        className="rounded-lg px-3 py-1.5 text-xs font-semibold text-muted ring-1 ring-line transition hover:bg-brand-50"
+                      >
+                        Keep
+                      </button>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirming(member.id)}
+                      aria-label={`Remove ${personName(member)} from this hospital`}
+                      className="rounded-lg p-2 text-muted transition hover:bg-brand-50 hover:text-brand"
+                    >
+                      <Icon name="trash" className="size-4" />
+                    </button>
+                  ))}
               </li>
             ))}
           </ul>

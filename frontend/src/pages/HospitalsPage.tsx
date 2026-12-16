@@ -213,12 +213,15 @@ function HospitalPanel({ hospital, onChanged }: { hospital: Hospital; onChanged:
   const { post } = useApi()
   const [switching, setSwitching] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Deactivating cuts off a hospital's staff, so it asks first; activating doesn't.
+  const [confirming, setConfirming] = useState(false)
 
   const toggleActive = async () => {
     setSwitching(true)
     setError(null)
     try {
       onChanged(await post<Hospital>(`/hospitals/${hospital.id}/${hospital.active ? 'deactivate' : 'activate'}`))
+      setConfirming(false)
     } catch (caught) {
       setError(toApiError(caught).message)
     } finally {
@@ -249,14 +252,29 @@ function HospitalPanel({ hospital, onChanged }: { hospital: Hospital; onChanged:
             <Alert tone="error">{error}</Alert>
           </div>
         )}
-        <button
-          type="button"
-          onClick={toggleActive}
-          disabled={switching}
-          className={`${buttonClass(hospital.active ? 'secondary' : 'primary')} mt-5 w-full`}
-        >
-          {switching ? 'Saving…' : hospital.active ? 'Deactivate hospital' : 'Activate hospital'}
-        </button>
+        {confirming ? (
+          <div className="mt-5 rounded-xl bg-brand-50 p-4">
+            <p className="text-sm font-semibold">Deactivate {hospital.name}?</p>
+            <p className="mt-1 text-sm text-muted">Its staff lose access until you activate it again.</p>
+            <div className="mt-4 flex gap-2">
+              <button type="button" onClick={toggleActive} disabled={switching} className={buttonClass()}>
+                {switching ? 'Saving…' : 'Yes, deactivate'}
+              </button>
+              <button type="button" onClick={() => setConfirming(false)} className={buttonClass('secondary')}>
+                Keep active
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={hospital.active ? () => setConfirming(true) : toggleActive}
+            disabled={switching}
+            className={`${buttonClass(hospital.active ? 'secondary' : 'primary')} mt-5 w-full`}
+          >
+            {switching ? 'Saving…' : hospital.active ? 'Deactivate hospital' : 'Activate hospital'}
+          </button>
+        )}
       </Card>
       <StaffCard
         key={hospital.id}
