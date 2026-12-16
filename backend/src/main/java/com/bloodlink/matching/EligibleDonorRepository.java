@@ -12,7 +12,10 @@ import com.bloodlink.donor.DonorProfile;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 
-/** Finds donor profiles that pass every matching rule; the dates are worked out by DonorMatcher. */
+/**
+ * Finds donor profiles that pass every matching rule; the dates are worked out by DonorMatcher.
+ * People with a hospital role are skipped: as staff they can't see or answer matches.
+ */
 interface EligibleDonorRepository extends Repository<DonorProfile, UUID> {
 
 	@Query("""
@@ -23,6 +26,7 @@ interface EligibleDonorRepository extends Repository<DonorProfile, UUID> {
 			  and (p.lastDonationDate is null or p.lastDonationDate <= :lastDonatedOnOrBefore)
 			  and p.dateOfBirth <= :bornOnOrBefore
 			  and p.dateOfBirth > :bornAfter
+			  and not exists (select u from AppUser u where u.id = p.userId and u.hospitalRole is not null)
 			""")
 	List<UUID> findEligible(Collection<BloodGroup> groups, District district, LocalDate lastDonatedOnOrBefore,
 			LocalDate bornOnOrBefore, LocalDate bornAfter);
@@ -35,6 +39,7 @@ interface EligibleDonorRepository extends Repository<DonorProfile, UUID> {
 			  and (p.lastDonationDate is null or p.lastDonationDate <= :lastDonatedOnOrBefore)
 			  and p.dateOfBirth <= :bornOnOrBefore
 			  and p.dateOfBirth > :bornAfter
+			  and not exists (select u from AppUser u where u.id = p.userId and u.hospitalRole is not null)
 			""")
 	Optional<DonorProfile> findIfEligible(UUID id, LocalDate lastDonatedOnOrBefore, LocalDate bornOnOrBefore,
 			LocalDate bornAfter);

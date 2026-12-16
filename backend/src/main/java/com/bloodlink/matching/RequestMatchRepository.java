@@ -1,5 +1,6 @@
 package com.bloodlink.matching;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -30,6 +31,10 @@ public interface RequestMatchRepository extends JpaRepository<RequestMatch, UUID
 	Optional<RequestMatch> findOwnMatch(UUID matchId, UUID userId);
 
 	Optional<RequestMatch> findByIdAndRequestId(UUID id, UUID requestId);
+
+	/** The latest donation a hospital recorded for this donor, if any. */
+	@Query("select max(m.donatedOn) from RequestMatch m where m.donorId = :donorId")
+	Optional<LocalDate> latestDonation(UUID donorId);
 
 	/** Withdraws the donor's unanswered matches on open requests. Answered ones stay. */
 	@Modifying(flushAutomatically = true)

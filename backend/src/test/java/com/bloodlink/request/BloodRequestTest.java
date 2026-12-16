@@ -117,7 +117,7 @@ class BloodRequestTest {
 		mvc.perform(create(hospitalStaff("new-staff"), "A_POS", 1, "NORMAL", TODAY, null))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.detail")
-						.value("Your account is not linked to a hospital yet. Ask the platform admin to link it."));
+						.value("Your account is not linked to a hospital yet. Ask your hospital admin or the platform admin to link it."));
 	}
 
 	@Test

@@ -34,6 +34,8 @@ Prerequisites: Java 21, Node 22, Docker.
    cp .env.example .env
    ```
 
+   To add hospital staff from BloodLink, also create a machine-to-machine app in Choreo IAM that can manage roles. Put its client ID and secret in `IAM_ADMIN_CLIENT_ID` and `IAM_ADMIN_CLIENT_SECRET`.
+
 2. Start PostgreSQL:
 
    ```sh
@@ -64,12 +66,13 @@ cd backend
 
 ## Features
 
-- **Sign-in** with Choreo IAM. Donors create their own accounts; staff accounts get their role in Choreo.
-- **Platform admin:** registers hospitals, switches them on or off, and links staff accounts to their hospital.
+- **Sign-in** with Choreo IAM. Everyone signs up the same way; roles live in Choreo IAM.
+- **Platform admin:** registers hospitals, switches them on or off, and adds each hospital's first admin.
 - **Hospital admin and staff:**
   - post blood requests;
   - see the donors matched to them, with name and phone only after a donor accepts;
   - mark donations and fulfilled requests. Only the hospital admin can cancel a request.
+- **Hospital admins** also add and remove their hospital's staff and other admins by email. BloodLink gives or takes the role in Choreo IAM through its API, so nobody has to open the Choreo console.
 - **Donors:** keep a profile with an availability switch, accept or decline matched requests, and see their donation history.
 - **Matching** checks five things: a compatible blood group, the hospital's district, availability, at least 4 months since the last donation, and an age of 18 to 60.
   - It runs when a request is posted, and again when a donor changes their profile or availability.

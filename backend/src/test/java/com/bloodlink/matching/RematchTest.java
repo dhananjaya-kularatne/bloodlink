@@ -183,9 +183,11 @@ class RematchTest {
 		postRequest("staff", "O_NEG");
 		String second = postRequest("staff", "AB_POS");
 		saveDonorProfile(mvc, donor("nimal"), "O_NEG", "COLOMBO", AGED_30, null, true);
-		answerLatest("nimal", "accept");
+		String matchId = matchIdFor("nimal", "AB_POS");
+		mvc.perform(post("/api/v1/donors/me/matches/{id}/accept", matchId).with(donor("nimal")))
+				.andExpect(status().isOk());
 
-		mvc.perform(post("/api/v1/requests/{id}/matches/{matchId}/donated", second, latestMatchId("nimal"))
+		mvc.perform(post("/api/v1/requests/{id}/matches/{matchId}/donated", second, matchId)
 				.with(hospitalStaff("staff")))
 				.andExpect(status().isOk());
 
@@ -230,6 +232,13 @@ class RematchTest {
 	private String latestMatchId(String donorName) throws Exception {
 		return JsonPath.read(mvc.perform(get("/api/v1/donors/me/matches").with(donor(donorName)))
 				.andReturn().getResponse().getContentAsString(), "$[0].id");
+	}
+
+	// Both matches are created in one save with the same time, so pick by blood group, not order.
+	private String matchIdFor(String donorName, String bloodGroup) throws Exception {
+		List<String> ids = JsonPath.read(mvc.perform(get("/api/v1/donors/me/matches").with(donor(donorName)))
+				.andReturn().getResponse().getContentAsString(), "$[?(@.bloodGroup == '" + bloodGroup + "')].id");
+		return ids.getFirst();
 	}
 
 	private String postRequest(String staff, String bloodGroup) throws Exception {

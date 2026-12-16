@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useRef, useState } from 'react'
 import { ApiError, clearFieldError, toApiError, useApi } from '../api/client.ts'
 import type { BloodGroup, DonorProfile } from '../api/types.ts'
 import { useResource } from '../api/useResource.ts'
@@ -7,6 +7,7 @@ import BloodGroupPicker from '../components/BloodGroupPicker.tsx'
 import Icon from '../components/Icon.tsx'
 import { buttonClass, inputClass } from '../components/styles.ts'
 import { Alert, Card, Field, LoadError, LoadingCards, PageHeader, PageShell } from '../components/ui.tsx'
+import { useScrollToFirstError } from '../components/useScrollToFirstError.ts'
 import { formatDate, isoDate, parseDate } from '../dates.ts'
 import { nextDonationDate } from '../eligibility.ts'
 import { DISTRICTS } from '../labels.ts'
@@ -94,6 +95,8 @@ function ProfileForm(props: { profile: DonorProfile | null; available: boolean; 
 
   const fieldError = (name: string) => error?.fieldErrors[name]
   const edited = (name: string) => setError((current) => clearFieldError(current, name))
+  const formRef = useRef<HTMLFormElement>(null)
+  useScrollToFirstError(formRef, error)
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -118,7 +121,7 @@ function ProfileForm(props: { profile: DonorProfile | null; available: boolean; 
 
   return (
     <Card>
-      <form onSubmit={submit} noValidate>
+      <form ref={formRef} onSubmit={submit} noValidate>
         {!props.profile && (
           <div className="mb-8 flex items-center gap-6 rounded-2xl bg-brand-50 p-5">
             <img src={donorCheckup} alt="" className="hidden h-24 w-auto sm:block" />
@@ -126,11 +129,6 @@ function ProfileForm(props: { profile: DonorProfile | null; available: boolean; 
               Fill this in once. You can change any detail later, and switch availability off whenever you need a
               break.
             </p>
-          </div>
-        )}
-        {error && Object.keys(error.fieldErrors).length === 0 && (
-          <div className="mb-6">
-            <Alert tone="error">{error.message}</Alert>
           </div>
         )}
 
@@ -165,7 +163,11 @@ function ProfileForm(props: { profile: DonorProfile | null; available: boolean; 
               ))}
             </select>
           </Field>
-          <Field label="Mobile number" htmlFor="donor-phone" error={fieldError('phone')} hint="A Sri Lankan mobile number, such as 077 123 4567.">
+          <Field
+            label="Mobile number"
+            htmlFor="donor-phone"
+            error={fieldError('phone') && (phone.trim() ? fieldError('phone') : 'Enter your mobile number.')}
+            hint="A Sri Lankan mobile number, such as 077 123 4567.">
             <input
               id="donor-phone"
               type="tel"
@@ -216,6 +218,11 @@ function ProfileForm(props: { profile: DonorProfile | null; available: boolean; 
           </Field>
         </div>
 
+        {error && Object.keys(error.fieldErrors).length === 0 && (
+          <div className="mt-8">
+            <Alert tone="error">{error.message}</Alert>
+          </div>
+        )}
         <div className="mt-8 flex justify-end border-t border-line pt-6">
           <button type="submit" disabled={saving} className={buttonClass()}>
             {saving ? 'Saving…' : props.profile ? 'Save changes' : 'Create profile'}

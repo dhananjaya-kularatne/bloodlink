@@ -21,14 +21,14 @@ const DONOR_FEATURES: Feature[] = [
 ]
 
 const HOSPITAL_FEATURES: Feature[] = [
-  { icon: 'hospital', title: 'My hospital', text: 'Your hospital’s details and district.', to: '/my-hospital' },
+  { icon: 'hospital', title: 'My hospital', text: 'Your hospital’s details. Hospital admins also manage its staff and admins here.', to: '/my-hospital' },
   { icon: 'clipboard', title: 'Blood requests', text: 'Post requests and see how many donors were matched.', to: '/requests' },
   { icon: 'users', title: 'Donor responses', text: 'Open a request to see who accepted and call them.', to: '/requests' },
 ]
 
 const ADMIN_FEATURES: Feature[] = [
   { icon: 'hospital', title: 'Hospitals', text: 'Register hospitals and switch them on or off.', to: '/hospitals' },
-  { icon: 'users', title: 'Staff accounts', text: 'Link staff accounts to their hospital.', to: '/hospitals' },
+  { icon: 'users', title: 'Staff accounts', text: 'Link each hospital’s first admin.', to: '/hospitals' },
 ]
 
 function featuresFor(roles: string[]): Feature[] {
@@ -87,6 +87,7 @@ export default function AccountSummary() {
   const displayName = personName(me)
   const details = [
     { label: 'Name', value: displayName },
+    { label: 'Username', value: me.username || 'Not available yet' },
     { label: 'Email', value: me.email || 'Not provided' },
     { label: 'Role', value: roleLabel(me.roles) },
   ]
@@ -110,7 +111,7 @@ export default function AccountSummary() {
         </div>
       </section>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_2fr]">
+      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <section className="rounded-3xl bg-white p-8 shadow-sm ring-1 ring-line">
           <div className="flex items-center gap-4">
             <Avatar name={displayName} />

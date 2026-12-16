@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.bloodlink.TestApi;
 import com.bloodlink.TestcontainersConfiguration;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,9 +47,9 @@ class OwnHospitalTest {
 		jdbc.execute("TRUNCATE hospital, app_user CASCADE");
 		colombo = createHospital("Colombo General", "COLOMBO");
 		kandy = createHospital("Kandy Teaching", "KANDY");
-		link(hospitalAdmin("colombo-admin"), colombo);
-		link(hospitalStaff("colombo-staff"), colombo);
-		link(hospitalAdmin("kandy-admin"), kandy);
+		TestApi.link(mvc, hospitalAdmin("colombo-admin"), colombo);
+		TestApi.link(mvc, hospitalStaff("colombo-staff"), colombo);
+		TestApi.link(mvc, hospitalAdmin("kandy-admin"), kandy);
 	}
 
 	@Test
@@ -98,7 +99,7 @@ class OwnHospitalTest {
 		mvc.perform(get("/api/v1/hospitals/mine").with(hospitalStaff("new-staff")))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.detail")
-						.value("Your account is not linked to a hospital yet. Ask the platform admin to link it."));
+						.value("Your account is not linked to a hospital yet. Ask your hospital admin or the platform admin to link it."));
 	}
 
 	@Test
@@ -119,15 +120,6 @@ class OwnHospitalTest {
 		return put("/api/v1/hospitals/mine").with(user)
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"name\": \"" + name + "\", \"district\": \"" + district + "\"}");
-	}
-
-	private void link(RequestPostProcessor user, String hospitalId) throws Exception {
-		String email = JsonPath.read(mvc.perform(get("/api/v1/me").with(user))
-				.andReturn().getResponse().getContentAsString(), "$.email");
-		mvc.perform(post("/api/v1/hospitals/{id}/members", hospitalId).with(platformAdmin("pa"))
-				.contentType(MediaType.APPLICATION_JSON)
-				.content("{\"email\": \"" + email + "\"}"))
-				.andExpect(status().isCreated());
 	}
 
 	private String createHospital(String name, String district) throws Exception {

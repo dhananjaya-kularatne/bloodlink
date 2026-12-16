@@ -4,11 +4,12 @@ import type { Hospital } from '../api/types.ts'
 import { useResource } from '../api/useResource.ts'
 import { useProfile } from '../auth/useProfile.ts'
 import Icon from '../components/Icon.tsx'
+import StaffCard from '../components/StaffCard.tsx'
 import { buttonClass, inputClass } from '../components/styles.ts'
 import { Alert, Card, Field, LoadError, LoadingCards, MessagePanel, PageHeader, PageShell, StatusBadge } from '../components/ui.tsx'
 import { DISTRICTS, districtLabel } from '../labels.ts'
 
-/** Hospital admins and staff: their own hospital. Only admins can edit it. */
+/** Hospital admins and staff: their own hospital. Only admins can edit it and manage its members. */
 export default function MyHospitalPage() {
   const profile = useProfile()
   const isAdmin = profile?.roles.includes('hospital_admin') ?? false
@@ -28,14 +29,14 @@ export default function MyHospitalPage() {
       {state.status === 'error' &&
         (state.error.status === 403 ? (
           <MessagePanel icon="hospital" title="Not linked to a hospital yet">
-            Ask the platform admin to link your account to your hospital, then reload this page.
+            Ask your hospital admin or the platform admin to link your account to your hospital, then reload this page.
           </MessagePanel>
         ) : (
           <LoadError error={state.error} onRetry={reload} what="your hospital" />
         ))}
 
       {state.status === 'ready' && (
-        <div className="mt-8 grid items-start gap-8 lg:grid-cols-[2fr_1fr]">
+        <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <div className="space-y-6">
             {!state.data.active && (
               <Alert tone="warning">
@@ -64,18 +65,39 @@ export default function MyHospitalPage() {
                 }}
               />
             )}
+            {isAdmin && (
+              <StaffCard
+                path="/hospitals/mine/members"
+                hint="They need a BloodLink account. Ask them to sign up and sign in once first."
+                emptyText="No staff are added yet. Add your blood bank staff by their email."
+                canRemove={(member) => member.email?.toLowerCase() !== profile?.email.toLowerCase()}
+                defaultRole="hospital_staff"
+              />
+            )}
           </div>
 
           <Card>
             <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-100 text-brand">
               <Icon name="users" className="size-6" />
             </span>
-            <h2 className="mt-5 font-bold">Staff accounts</h2>
-            <p className="mt-2 text-sm text-muted">
-              {isAdmin
-                ? 'You manage this hospital’s details. To add or remove staff, ask the platform admin to link their accounts.'
-                : 'Only your hospital administrator can change these details. Staff accounts are linked by the platform admin.'}
-            </p>
+            {isAdmin ? (
+              <>
+                <h2 className="mt-5 font-bold">Adding staff or admins</h2>
+                <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-muted">
+                  <li>They sign up for BloodLink and sign in once.</li>
+                  <li>Add them here by email and pick Staff or Admin.</li>
+                  <li>They sign in again to get their new access.</li>
+                </ol>
+                <p className="mt-4 text-sm text-muted">You can remove anyone except yourself. Removing someone also takes their role away.</p>
+              </>
+            ) : (
+              <>
+                <h2 className="mt-5 font-bold">Staff accounts</h2>
+                <p className="mt-2 text-sm text-muted">
+                  Only your hospital administrator can change these details or add and remove staff.
+                </p>
+              </>
+            )}
           </Card>
         </div>
       )}
