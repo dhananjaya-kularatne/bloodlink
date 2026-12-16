@@ -54,6 +54,7 @@ class MeControllerTest {
 		mvc.perform(get("/api/v1/me").with(token("admin-1", "Colombo", " Admin", List.of("hospital_admin"))))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.id").isNotEmpty())
+				.andExpect(jsonPath("$.username").value("admin-1"))
 				.andExpect(jsonPath("$.email").value("admin-1@example.com"))
 				.andExpect(jsonPath("$.givenName").value("Colombo"))
 				.andExpect(jsonPath("$.familyName").value("Admin"))
@@ -85,6 +86,7 @@ class MeControllerTest {
 		return jwt()
 				.jwt(builder -> {
 					builder.subject(subject)
+							.claim("username", subject)
 							.claim("email", subject + "@example.com")
 							.claim("given_name", givenName)
 							.claim("family_name", familyName);

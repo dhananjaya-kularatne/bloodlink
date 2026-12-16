@@ -19,7 +19,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 
 /** The calls BloodLink makes to Choreo IAM's role API, checked against a fake server. */
-class ChoreoIamRolesTest {
+class ChoreoIamAdminTest {
 
 	private static final String IAM = "https://iam.test.example";
 
@@ -30,13 +30,13 @@ class ChoreoIamRolesTest {
 
 	private MockRestServiceServer server;
 
-	private ChoreoIamRoles roles;
+	private ChoreoIamAdmin roles;
 
 	@BeforeEach
 	void setUp() {
 		RestClient.Builder builder = RestClient.builder();
 		server = MockRestServiceServer.bindTo(builder).build();
-		roles = new ChoreoIamRoles(PROPERTIES, ADMIN, builder);
+		roles = new ChoreoIamAdmin(PROPERTIES, ADMIN, builder);
 	}
 
 	@Test
@@ -99,13 +99,28 @@ class ChoreoIamRolesTest {
 
 	@Test
 	void missingSetupIsA503WithoutCallingChoreo() {
-		ChoreoIamRoles unconfigured = new ChoreoIamRoles(PROPERTIES, new IamAdminProperties("", "", "system"),
+		ChoreoIamAdmin unconfigured = new ChoreoIamAdmin(PROPERTIES, new IamAdminProperties("", "", "system"),
 				RestClient.builder());
 
 		assertThatThrownBy(() -> unconfigured.assign("user-1", Role.HOSPITAL_ADMIN))
 				.isInstanceOfSatisfying(ResponseStatusException.class,
 						error -> org.assertj.core.api.Assertions.assertThat(error.getStatusCode())
 								.isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+	}
+
+	@Test
+	void readsTheUsernameAndGivesUpQuietly() {
+		server.expect(requestTo(IAM + "/oauth2/token"))
+				.andRespond(withSuccess("{\"access_token\": \"t1\", \"expires_in\": 3600}", MediaType.APPLICATION_JSON));
+		server.expect(requestTo(IAM + "/users/user-1"))
+				.andExpect(header("Authorization", "Bearer t1"))
+				.andRespond(withSuccess("{\"id\": \"user-1\", \"attributes\": {\"username\": \"kula123\"}}",
+						MediaType.APPLICATION_JSON));
+		server.expect(requestTo(IAM + "/users/user-2")).andRespond(withStatus(HttpStatus.FORBIDDEN));
+
+		org.assertj.core.api.Assertions.assertThat(roles.username("user-1")).contains("kula123");
+		org.assertj.core.api.Assertions.assertThat(roles.username("user-2")).isEmpty();
+		server.verify();
 	}
 
 	private void expectTokenAndRoles() {

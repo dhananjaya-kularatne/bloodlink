@@ -9,12 +9,15 @@ import com.bloodlink.auth.RolesClaimConverter;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 /** The profile details Choreo IAM puts in the access token, cleaned up for storage. */
-record IamProfile(String email, String givenName, String familyName, Role hospitalRole, boolean platformAdmin,
-		Instant issuedAt) {
+record IamProfile(String username, String email, String givenName, String familyName, Role hospitalRole,
+		boolean platformAdmin, Instant issuedAt) {
 
 	static IamProfile from(Jwt jwt) {
 		Set<Role> roles = roles(jwt);
+		String username = jwt.hasClaim("username") ? jwt.getClaimAsString("username")
+				: jwt.getClaimAsString("preferred_username");
 		return new IamProfile(
+				clean(username, 255),
 				clean(jwt.getClaimAsString("email"), 320),
 				clean(jwt.getClaimAsString("given_name"), 255),
 				clean(jwt.getClaimAsString("family_name"), 255),

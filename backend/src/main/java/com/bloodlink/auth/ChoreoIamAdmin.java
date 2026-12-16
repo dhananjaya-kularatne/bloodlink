@@ -3,6 +3,7 @@ package com.bloodlink.auth;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
@@ -18,11 +19,11 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Calls Choreo IAM's role API with the backend's own machine token (client credentials). */
+/** Calls Choreo IAM's management API with the backend's own machine token (client credentials). */
 @Component
-class ChoreoIamRoles implements IamRoles {
+class ChoreoIamAdmin implements IamRoles, IamUsers {
 
-	private static final Logger log = LoggerFactory.getLogger(ChoreoIamRoles.class);
+	private static final Logger log = LoggerFactory.getLogger(ChoreoIamAdmin.class);
 
 	private static final int PAGE_SIZE = 100;
 
@@ -39,11 +40,11 @@ class ChoreoIamRoles implements IamRoles {
 	private Instant tokenExpiresAt = Instant.MIN;
 
 	@Autowired
-	ChoreoIamRoles(IamProperties iam, IamAdminProperties admin) {
+	ChoreoIamAdmin(IamProperties iam, IamAdminProperties admin) {
 		this(iam, admin, RestClient.builder());
 	}
 
-	ChoreoIamRoles(IamProperties iam, IamAdminProperties admin, RestClient.Builder builder) {
+	ChoreoIamAdmin(IamProperties iam, IamAdminProperties admin, RestClient.Builder builder) {
 		this.admin = admin;
 		this.issuer = iam.issuer();
 		this.rest = builder.baseUrl(iam.issuer()).build();
@@ -92,6 +93,30 @@ class ChoreoIamRoles implements IamRoles {
 			log.warn("Choreo IAM refused to {} role {} for user {}", action, role.claimValue(), iamUserId, failure);
 			throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
 					"Choreo IAM couldn't update the role. Try again in a moment.");
+		}
+	}
+
+	// Best effort: a missing username must never block someone from using BloodLink.
+	@Override
+	public Optional<String> username(String iamUserId) {
+		if (!admin.configured()) {
+			return Optional.empty();
+		}
+		try {
+			UserEntry user = rest.get()
+					.uri("/users/{id}", iamUserId)
+					.headers(headers -> headers.setBearerAuth(token()))
+					.retrieve()
+					.body(UserEntry.class);
+			return Optional.ofNullable(user)
+					.map(UserEntry::attributes)
+					.map(attributes -> attributes.get("username"))
+					.filter(String.class::isInstance)
+					.map(String.class::cast);
+		}
+		catch (RestClientException | IllegalStateException failure) {
+			log.warn("Couldn't read the username of user {} from Choreo IAM", iamUserId, failure);
+			return Optional.empty();
 		}
 	}
 
@@ -150,6 +175,9 @@ class ChoreoIamRoles implements IamRoles {
 	}
 
 	record RoleEntry(String id, String name) {
+	}
+
+	record UserEntry(Map<String, Object> attributes) {
 	}
 
 }

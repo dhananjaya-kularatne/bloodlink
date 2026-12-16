@@ -3,9 +3,12 @@ package com.bloodlink.user;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.bloodlink.auth.IamRoles;
+import com.bloodlink.auth.IamUsers;
 import com.bloodlink.auth.Role;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -25,13 +28,19 @@ public class UserService {
 
 	private final IamRoles iamRoles;
 
+	private final IamUsers iamUsers;
+
 	private final ApplicationEventPublisher events;
 
-	UserService(AppUserRepository users, TransactionTemplate transaction, IamRoles iamRoles,
+	// Users whose username we already asked Choreo IAM for since the server started.
+	private final Set<String> usernameLookups = ConcurrentHashMap.newKeySet();
+
+	UserService(AppUserRepository users, TransactionTemplate transaction, IamRoles iamRoles, IamUsers iamUsers,
 			ApplicationEventPublisher events) {
 		this.users = users;
 		this.transaction = transaction;
 		this.iamRoles = iamRoles;
+		this.iamUsers = iamUsers;
 		this.events = events;
 	}
 
@@ -120,6 +129,15 @@ public class UserService {
 	}
 
 	private AppUser findOrCreate(Jwt jwt) {
+		AppUser user = findOrCreateFromToken(jwt);
+		// Asked once per server run, so an unreachable Choreo IAM doesn't slow every request.
+		if (user.getUsername() == null && usernameLookups.add(user.getIamSubject())) {
+			iamUsers.username(user.getIamSubject()).ifPresent(username -> user.setUsername(username, now()));
+		}
+		return user;
+	}
+
+	private AppUser findOrCreateFromToken(Jwt jwt) {
 		IamProfile profile = IamProfile.from(jwt);
 		Instant now = now();
 		return users.findByIamSubject(jwt.getSubject())

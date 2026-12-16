@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import com.bloodlink.FakeIamRoles;
 import com.bloodlink.TestcontainersConfiguration;
 import com.bloodlink.auth.Role;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,6 +33,9 @@ class UserServiceTest {
 
 	@Autowired
 	private JdbcTemplate jdbc;
+
+	@Autowired
+	private FakeIamRoles iam;
 
 	// CASCADE also clears rows that point at users, such as donor profiles left by other test classes.
 	@BeforeEach
@@ -115,6 +119,28 @@ class UserServiceTest {
 
 		userService.syncFromToken(token("d@example.com", List.of(), Instant.now().plusSeconds(60)));
 		assertThat(users.findById(user.getId()).orElseThrow().getHospitalRole()).isNull();
+	}
+
+	@Test
+	void usernameComesFromTheToken() {
+		Jwt jwt = Jwt.withTokenValue("token").header("alg", "RS256").subject(SUBJECT)
+				.claim("username", " colombo.admin ")
+				.build();
+
+		assertThat(userService.syncFromToken(jwt).getUsername()).isEqualTo("colombo.admin");
+	}
+
+	@Test
+	void missingUsernameIsAskedOfChoreoOnlyOnce() {
+		String subject = "username-lookup-" + System.nanoTime();
+		iam.setUsername(subject, "kula123");
+		Jwt jwt = Jwt.withTokenValue("token").header("alg", "RS256").subject(subject).build();
+
+		userService.syncFromToken(jwt);
+		AppUser user = userService.syncFromToken(jwt);
+
+		assertThat(user.getUsername()).isEqualTo("kula123");
+		assertThat(iam.usernameReads(subject)).isEqualTo(1);
 	}
 
 	private static Jwt token(String email, List<String> roles) {
