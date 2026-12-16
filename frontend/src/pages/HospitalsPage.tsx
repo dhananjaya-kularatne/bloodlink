@@ -261,9 +261,10 @@ function HospitalPanel({ hospital, onChanged }: { hospital: Hospital; onChanged:
       <StaffCard
         key={hospital.id}
         path={`/hospitals/${hospital.id}/members`}
-        hint="They need a hospital role in Choreo IAM and must have signed in to BloodLink once."
-        emptyText="No accounts are linked yet. Link the hospital administrator first."
+        hint="They need a BloodLink account. Ask them to sign up and sign in once first."
+        emptyText="No accounts are added yet. Add the hospital administrator first."
         canRemove={() => true}
+        defaultRole="hospital_admin"
       />
     </div>
   )
