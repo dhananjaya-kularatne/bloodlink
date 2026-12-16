@@ -4,7 +4,11 @@ import { goToSignUp } from '../auth/signUp.ts'
 import donorCheckup from '../assets/illustrations/donor-checkup.svg'
 import hospitalStaff from '../assets/illustrations/hospital-staff.svg'
 import medicalTeam from '../assets/illustrations/medical-team.svg'
+import HospitalContact from '../components/HospitalContact.tsx'
 import Icon, { type IconName } from '../components/Icon.tsx'
+import { config } from '../config.ts'
+
+const hasContact = Boolean(config.contactEmail || config.contactPhone)
 
 const TRUST_POINTS: { icon: IconName; label: string }[] = [
   { icon: 'shieldCheck', label: 'Secure sign-in' },
@@ -93,7 +97,8 @@ const FAQS = [
     id: 'faq-hospitals-join',
     question: 'How does a hospital join BloodLink?',
     answer:
-      'The BloodLink administrator registers the hospital and adds its first administrator. That administrator then adds the rest of the blood bank team.',
+      'The BloodLink team registers each hospital and adds its first administrator. That administrator then adds the rest of the blood bank team.',
+    showContact: true,
   },
   {
     id: 'faq-eligibility',
@@ -416,6 +421,12 @@ export default function LandingPage() {
                   </span>
                 </summary>
                 <p className="mt-3 leading-relaxed text-muted">{faq.answer}</p>
+                {'showContact' in faq && hasContact && (
+                  <div className="mt-4">
+                    <p className="mb-2 leading-relaxed text-muted">To register your hospital, contact the BloodLink team:</p>
+                    <HospitalContact />
+                  </div>
+                )}
               </details>
             ))}
           </div>

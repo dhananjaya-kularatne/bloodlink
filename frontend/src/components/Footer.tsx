@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { useThunderID } from '@thunderid/react'
 import { Link } from 'react-router'
 import { goToSignUp } from '../auth/signUp.ts'
+import { config } from '../config.ts'
+import HospitalContact from './HospitalContact.tsx'
 import Logo from './Logo.tsx'
 
 const linkClass = 'transition hover:text-white'
@@ -44,6 +46,12 @@ export default function Footer() {
             BloodLink connects hospital blood banks in Sri Lanka with voluntary donors who are
             compatible, nearby and eligible to give.
           </p>
+          {(config.contactEmail || config.contactPhone) && (
+            <div className="mt-6">
+              <h2 className="mb-3 text-sm font-bold">Hospital enquiries</h2>
+              <HospitalContact dark />
+            </div>
+          )}
         </div>
         <FooterColumn heading="Platform">
           {sections.map((link) => (
