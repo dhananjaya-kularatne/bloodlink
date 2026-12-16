@@ -33,11 +33,17 @@ public class AppUser {
 
 	private String familyName;
 
-	// HOSPITAL_ADMIN or HOSPITAL_STAFF from the latest token; null for everyone else.
+	// HOSPITAL_ADMIN or HOSPITAL_STAFF; null for everyone else.
 	@Enumerated(EnumType.STRING)
 	private Role hospitalRole;
 
-	// Set by the platform admin for hospital admins and staff; null for everyone else.
+	// When BloodLink last gave or took a hospital role; tokens issued before it are out of date.
+	private Instant roleAssignedAt;
+
+	@Column(nullable = false)
+	private boolean platformAdmin;
+
+	// The hospital an admin or staff member works for; null for everyone else.
 	private UUID hospitalId;
 
 	@Column(nullable = false, updatable = false)
@@ -55,30 +61,43 @@ public class AppUser {
 		this.givenName = profile.givenName();
 		this.familyName = profile.familyName();
 		this.hospitalRole = profile.hospitalRole();
+		this.platformAdmin = profile.platformAdmin();
 		this.createdAt = now;
 		this.updatedAt = now;
 	}
 
-	// Keeps name, email and hospital role in step with Choreo IAM, touching the row only when they change.
+	// Keeps the profile in step with Choreo IAM, touching the row only when something changes.
 	void updateProfile(IamProfile profile, Instant now) {
+		Role tokenRole = issuedBeforeRoleChange(profile) ? hospitalRole : profile.hospitalRole();
 		if (Objects.equals(email, profile.email())
 				&& Objects.equals(givenName, profile.givenName())
 				&& Objects.equals(familyName, profile.familyName())
-				&& hospitalRole == profile.hospitalRole()) {
+				&& hospitalRole == tokenRole
+				&& platformAdmin == profile.platformAdmin()) {
 			return;
 		}
 		this.email = profile.email();
 		this.givenName = profile.givenName();
 		this.familyName = profile.familyName();
-		this.hospitalRole = profile.hospitalRole();
+		this.hospitalRole = tokenRole;
+		this.platformAdmin = profile.platformAdmin();
 		this.updatedAt = now;
 	}
 
-	void assignHospital(UUID hospitalId, Instant now) {
-		if (!Objects.equals(this.hospitalId, hospitalId)) {
-			this.hospitalId = hospitalId;
-			this.updatedAt = now;
-		}
+	// A token without an issue time counts as old, so it can't undo a role given in BloodLink.
+	private boolean issuedBeforeRoleChange(IamProfile profile) {
+		return roleAssignedAt != null && (profile.issuedAt() == null || profile.issuedAt().isBefore(roleAssignedAt));
+	}
+
+	void joinHospital(UUID hospitalId, Role role, Instant now) {
+		this.hospitalId = hospitalId;
+		this.hospitalRole = role;
+		this.roleAssignedAt = now;
+		this.updatedAt = now;
+	}
+
+	void leaveHospital(Instant now) {
+		joinHospital(null, null, now);
 	}
 
 	public UUID getId() {
@@ -103,6 +122,10 @@ public class AppUser {
 
 	public Role getHospitalRole() {
 		return hospitalRole;
+	}
+
+	public boolean isPlatformAdmin() {
+		return platformAdmin;
 	}
 
 	public UUID getHospitalId() {

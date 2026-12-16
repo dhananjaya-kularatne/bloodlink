@@ -56,7 +56,7 @@ class HospitalController {
 	@PostMapping("/{id}/members")
 	@ResponseStatus(HttpStatus.CREATED)
 	MemberResponse addMember(@PathVariable UUID id, @Valid @RequestBody MemberRequest request) {
-		return MemberResponse.of(hospitalService.addMember(id, request.email()));
+		return MemberResponse.of(hospitalService.addMember(id, request.email(), request.hospitalRole()));
 	}
 
 	@DeleteMapping("/{id}/members/{userId}")

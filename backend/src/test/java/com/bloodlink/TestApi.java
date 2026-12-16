@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import com.jayway.jsonpath.JsonPath;
 import org.springframework.http.MediaType;
@@ -28,14 +29,19 @@ public final class TestApi {
 		return JsonPath.read(body, "$.id");
 	}
 
-	/** Signs the user in once, then has the platform admin link them to the hospital. */
+	/** Signs the user in once, then has the platform admin link them with the hospital role in their token. */
 	public static void link(MockMvc mvc, RequestPostProcessor user, String hospitalId) throws Exception {
-		String email = JsonPath.read(mvc.perform(get("/api/v1/me").with(user))
-				.andReturn().getResponse().getContentAsString(), "$.email");
+		String me = mvc.perform(get("/api/v1/me").with(user)).andReturn().getResponse().getContentAsString();
+		List<String> roles = JsonPath.read(me, "$.roles");
+		String role = roles.contains("hospital_admin") ? "hospital_admin" : "hospital_staff";
 		mvc.perform(post("/api/v1/hospitals/{id}/members", hospitalId).with(platformAdmin("pa"))
 				.contentType(MediaType.APPLICATION_JSON)
-				.content("{\"email\": \"" + email + "\"}"))
+				.content(memberJson(JsonPath.read(me, "$.email"), role)))
 				.andExpect(status().isCreated());
+	}
+
+	public static String memberJson(String email, String role) {
+		return "{\"email\": \"" + email + "\", \"role\": \"" + role + "\"}";
 	}
 
 	public static void saveDonorProfile(MockMvc mvc, RequestPostProcessor donor, String bloodGroup, String district,

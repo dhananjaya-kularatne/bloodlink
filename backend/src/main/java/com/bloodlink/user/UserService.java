@@ -5,6 +5,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 
+import com.bloodlink.auth.IamRoles;
+import com.bloodlink.auth.Role;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -20,9 +22,12 @@ public class UserService {
 
 	private final TransactionTemplate transaction;
 
-	UserService(AppUserRepository users, TransactionTemplate transaction) {
+	private final IamRoles iamRoles;
+
+	UserService(AppUserRepository users, TransactionTemplate transaction, IamRoles iamRoles) {
 		this.users = users;
 		this.transaction = transaction;
+		this.iamRoles = iamRoles;
 	}
 
 	/** Returns the signed-in user, saving them on their first API call. */
@@ -41,15 +46,18 @@ public class UserService {
 		return users.findByHospitalIdOrderByGivenNameAscFamilyNameAsc(hospitalId);
 	}
 
-	/** Links the hospital admin or staff account with this email. The person must have signed in once. */
+	/**
+	 * Gives the account with this email a hospital role in Choreo IAM and links it to the hospital.
+	 * The person must have signed in to BloodLink once.
+	 */
 	@Transactional
-	public AppUser linkToHospital(String email, UUID hospitalId) {
+	public AppUser linkToHospital(String email, UUID hospitalId, Role role) {
 		List<AppUser> matches = users.findByEmailIgnoreCase(email.strip()).stream()
-				.filter(user -> user.getHospitalRole() != null)
+				.filter(user -> !user.isPlatformAdmin())
 				.toList();
 		if (matches.isEmpty()) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND,
-					"No hospital account uses this email. They need a hospital admin or staff role and must sign in to BloodLink once.");
+					"No BloodLink account uses this email. Ask them to sign up and sign in to BloodLink once.");
 		}
 		if (matches.size() > 1) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "More than one account uses this email.");
@@ -59,13 +67,22 @@ public class UserService {
 			throw new ResponseStatusException(HttpStatus.CONFLICT,
 					"This account is linked to another hospital. Remove it there first.");
 		}
-		user.assignHospital(hospitalId, now());
+		Role oldRole = user.getHospitalRole();
+		if (oldRole != role) {
+			iamRoles.assign(user.getIamSubject(), role);
+			if (oldRole != null) {
+				iamRoles.remove(user.getIamSubject(), oldRole);
+			}
+		}
+		if (oldRole != role || !hospitalId.equals(user.getHospitalId())) {
+			user.joinHospital(hospitalId, role, now());
+		}
 		return user;
 	}
 
 	@Transactional
 	public void unlinkFromHospital(UUID userId, UUID hospitalId) {
-		memberOf(userId, hospitalId).assignHospital(null, now());
+		leave(memberOf(userId, hospitalId));
 	}
 
 	/** Removes a member for a hospital admin, who can remove anyone at their hospital except themselves. */
@@ -75,7 +92,15 @@ public class UserService {
 			throw new ResponseStatusException(HttpStatus.CONFLICT,
 					"You can't remove yourself. Ask another admin of your hospital or the platform admin.");
 		}
-		memberOf(userId, admin.getHospitalId()).assignHospital(null, now());
+		leave(memberOf(userId, admin.getHospitalId()));
+	}
+
+	// Takes the hospital role away in Choreo IAM too, so they lose access at their next sign-in.
+	private void leave(AppUser user) {
+		if (user.getHospitalRole() != null) {
+			iamRoles.remove(user.getIamSubject(), user.getHospitalRole());
+		}
+		user.leaveHospital(now());
 	}
 
 	private AppUser memberOf(UUID userId, UUID hospitalId) {

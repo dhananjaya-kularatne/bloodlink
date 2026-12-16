@@ -5,6 +5,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 
+import com.bloodlink.auth.Role;
 import com.bloodlink.user.AppUser;
 import com.bloodlink.user.UserService;
 import org.springframework.http.HttpStatus;
@@ -52,9 +53,9 @@ public class HospitalService {
 	}
 
 	@Transactional
-	public AppUser addMember(UUID hospitalId, String email) {
+	public AppUser addMember(UUID hospitalId, String email, Role role) {
 		get(hospitalId);
-		return users.linkToHospital(email, hospitalId);
+		return users.linkToHospital(email, hospitalId, role);
 	}
 
 	@Transactional
@@ -89,8 +90,13 @@ public class HospitalService {
 	}
 
 	@Transactional
-	public AppUser addOwnMember(AppUser admin, String email) {
-		return users.linkToHospital(email, activeHospitalOf(admin).getId());
+	public AppUser addOwnMember(AppUser admin, String email, Role role) {
+		Hospital hospital = activeHospitalOf(admin);
+		if (email.strip().equalsIgnoreCase(admin.getEmail())) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"You can't change your own role. Ask another admin of your hospital or the platform admin.");
+		}
+		return users.linkToHospital(email, hospital.getId(), role);
 	}
 
 	@Transactional

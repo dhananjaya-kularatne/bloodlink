@@ -4,6 +4,7 @@ import static com.bloodlink.TestTokens.donor;
 import static com.bloodlink.TestTokens.hospitalAdmin;
 import static com.bloodlink.TestTokens.hospitalStaff;
 import static com.bloodlink.TestTokens.platformAdmin;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -11,8 +12,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.bloodlink.FakeIamRoles;
 import com.bloodlink.TestApi;
 import com.bloodlink.TestcontainersConfiguration;
+import com.bloodlink.auth.Role;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,8 +37,8 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 @Import(TestcontainersConfiguration.class)
 class OwnMembersTest {
 
-	private static final String NO_HOSPITAL_ACCOUNT =
-			"No hospital account uses this email. They need a hospital admin or staff role and must sign in to BloodLink once.";
+	private static final String NO_ACCOUNT =
+			"No BloodLink account uses this email. Ask them to sign up and sign in to BloodLink once.";
 
 	private static final RequestPostProcessor ADMIN = hospitalAdmin("colombo-admin");
 
@@ -45,6 +48,9 @@ class OwnMembersTest {
 	@Autowired
 	private JdbcTemplate jdbc;
 
+	@Autowired
+	private FakeIamRoles iamRoles;
+
 	private String colombo;
 
 	private String kandy;
@@ -52,6 +58,7 @@ class OwnMembersTest {
 	@BeforeEach
 	void setUp() throws Exception {
 		jdbc.execute("TRUNCATE hospital, app_user CASCADE");
+		iamRoles.reset();
 		colombo = TestApi.createHospital(mvc, "Colombo General", "COLOMBO");
 		kandy = TestApi.createHospital(mvc, "Kandy Teaching", "KANDY");
 		TestApi.link(mvc, ADMIN, colombo);
@@ -61,7 +68,7 @@ class OwnMembersTest {
 	void adminLinksAStaffAccountToTheirHospital() throws Exception {
 		signIn(hospitalStaff("new-staff"));
 
-		mvc.perform(addMember(ADMIN, "New-Staff@example.com"))
+		mvc.perform(addMember(ADMIN, "New-Staff@example.com", "hospital_staff"))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.email").value("new-staff@example.com"))
 				.andExpect(jsonPath("$.role").value("hospital_staff"));
@@ -74,7 +81,7 @@ class OwnMembersTest {
 	@Test
 	void adminSeesTheirHospitalsMembersWithRoles() throws Exception {
 		signIn(hospitalStaff("new-staff"));
-		mvc.perform(addMember(ADMIN, "new-staff@example.com"));
+		mvc.perform(addMember(ADMIN, "new-staff@example.com", "hospital_staff"));
 		TestApi.link(mvc, hospitalAdmin("kandy-admin"), kandy);
 
 		mvc.perform(get("/api/v1/hospitals/mine/members").with(ADMIN))
@@ -87,7 +94,7 @@ class OwnMembersTest {
 	void adminAddsAnotherAdmin() throws Exception {
 		signIn(hospitalAdmin("second-admin"));
 
-		mvc.perform(addMember(ADMIN, "second-admin@example.com"))
+		mvc.perform(addMember(ADMIN, "second-admin@example.com", "hospital_admin"))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.role").value("hospital_admin"));
 
@@ -96,22 +103,39 @@ class OwnMembersTest {
 	}
 
 	@Test
-	void unknownDonorAndPlatformAdminEmailsGetTheSameAnswer() throws Exception {
+	void adminGivesASignedUpAccountTheStaffRole() throws Exception {
 		signIn(donor("d"));
+
+		mvc.perform(addMember(ADMIN, "d@example.com", "hospital_staff"))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.role").value("hospital_staff"));
+		assertThat(iamRoles.rolesOf("d")).containsExactly(Role.HOSPITAL_STAFF);
+	}
+
+	@Test
+	void unknownAndPlatformAdminEmailsGetTheSameAnswer() throws Exception {
 		signIn(platformAdmin("pa"));
 
-		for (String email : new String[] { "nobody@example.com", "d@example.com", "pa@example.com" }) {
-			mvc.perform(addMember(ADMIN, email))
+		for (String email : new String[] { "nobody@example.com", "pa@example.com" }) {
+			mvc.perform(addMember(ADMIN, email, "hospital_staff"))
 					.andExpect(status().isNotFound())
-					.andExpect(jsonPath("$.detail").value(NO_HOSPITAL_ACCOUNT));
+					.andExpect(jsonPath("$.detail").value(NO_ACCOUNT));
 		}
+	}
+
+	@Test
+	void adminCannotChangeTheirOwnRole() throws Exception {
+		mvc.perform(addMember(ADMIN, "colombo-admin@example.com", "hospital_staff"))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.detail").value(
+						"You can't change your own role. Ask another admin of your hospital or the platform admin."));
 	}
 
 	@Test
 	void staffOfAnotherHospitalCannotBeTaken() throws Exception {
 		TestApi.link(mvc, hospitalStaff("kandy-staff"), kandy);
 
-		mvc.perform(addMember(ADMIN, "kandy-staff@example.com"))
+		mvc.perform(addMember(ADMIN, "kandy-staff@example.com", "hospital_staff"))
 				.andExpect(status().isConflict());
 		mvc.perform(get("/api/v1/hospitals/mine").with(hospitalStaff("kandy-staff")))
 				.andExpect(jsonPath("$.id").value(kandy));
@@ -119,12 +143,13 @@ class OwnMembersTest {
 
 	@Test
 	void adminRemovesTheirStaff() throws Exception {
-		signIn(hospitalStaff("new-staff"));
-		String staffId = JsonPath.read(mvc.perform(addMember(ADMIN, "new-staff@example.com"))
+		signIn(donor("new-staff"));
+		String staffId = JsonPath.read(mvc.perform(addMember(ADMIN, "new-staff@example.com", "hospital_staff"))
 				.andReturn().getResponse().getContentAsString(), "$.id");
 
 		mvc.perform(delete("/api/v1/hospitals/mine/members/{userId}", staffId).with(ADMIN))
 				.andExpect(status().isNoContent());
+		assertThat(iamRoles.rolesOf("new-staff")).isEmpty();
 		mvc.perform(get("/api/v1/hospitals/mine").with(hospitalStaff("new-staff")))
 				.andExpect(status().isForbidden());
 	}
@@ -157,7 +182,7 @@ class OwnMembersTest {
 		signIn(hospitalStaff("new-staff"));
 		mvc.perform(post("/api/v1/hospitals/{id}/deactivate", colombo).with(platformAdmin("pa")));
 
-		mvc.perform(addMember(ADMIN, "new-staff@example.com"))
+		mvc.perform(addMember(ADMIN, "new-staff@example.com", "hospital_staff"))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.detail").value("Your hospital is deactivated. Contact the platform admin."));
 	}
@@ -171,7 +196,7 @@ class OwnMembersTest {
 				platformAdmin("pa") }) {
 			mvc.perform(get("/api/v1/hospitals/mine/members").with(user))
 					.andExpect(status().isForbidden());
-			mvc.perform(addMember(user, "new-staff@example.com"))
+			mvc.perform(addMember(user, "new-staff@example.com", "hospital_staff"))
 					.andExpect(status().isForbidden());
 		}
 	}
@@ -193,10 +218,10 @@ class OwnMembersTest {
 				.andReturn().getResponse().getContentAsString(), "$.id");
 	}
 
-	private static RequestBuilder addMember(RequestPostProcessor user, String email) {
+	private static RequestBuilder addMember(RequestPostProcessor user, String email, String role) {
 		return post("/api/v1/hospitals/mine/members").with(user)
 				.contentType(MediaType.APPLICATION_JSON)
-				.content("{\"email\": \"" + email + "\"}");
+				.content(TestApi.memberJson(email, role));
 	}
 
 }

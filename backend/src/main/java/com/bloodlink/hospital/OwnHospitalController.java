@@ -55,7 +55,8 @@ class OwnHospitalController {
 	@PreAuthorize("hasRole('HOSPITAL_ADMIN')")
 	@ResponseStatus(HttpStatus.CREATED)
 	MemberResponse addMember(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody MemberRequest request) {
-		return MemberResponse.of(hospitalService.addOwnMember(userService.syncFromToken(jwt), request.email()));
+		return MemberResponse.of(hospitalService.addOwnMember(userService.syncFromToken(jwt), request.email(),
+				request.hospitalRole()));
 	}
 
 	@DeleteMapping("/members/{userId}")
