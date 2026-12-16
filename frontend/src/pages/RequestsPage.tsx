@@ -30,7 +30,7 @@ export default function RequestsPage() {
   return (
     <PageShell>
       <PageHeader
-        eyebrow={isAdmin ? 'Hospital admin' : 'Hospital staff'}
+        eyebrow={isAdmin ? 'Hospital administrator' : 'Hospital staff'}
         title="Blood requests"
         text="Post a request and BloodLink matches donors in your hospital’s district who are compatible, available and eligible to give."
         action={
@@ -46,8 +46,8 @@ export default function RequestsPage() {
       {state.status === 'loading' && <LoadingCards label="Loading your hospital's requests" />}
       {state.status === 'error' &&
         (state.error.status === 403 ? (
-          <MessagePanel icon="hospital" title="Not linked to a hospital yet">
-            Ask your hospital admin or the platform admin to link your account to your hospital, then reload this page.
+          <MessagePanel icon="hospital" title="Not assigned to a hospital yet">
+            Ask your hospital administrator to add you, then reload this page.
           </MessagePanel>
         ) : (
           <LoadError error={state.error} onRetry={reload} what="your hospital's requests" />
@@ -84,7 +84,7 @@ export default function RequestsPage() {
                 </p>
                 <button type="button" onClick={openForm} className={`${buttonClass()} mt-6`}>
                   <Icon name="plus" className="size-4" />
-                  Post the first request
+                  Post a request
                 </button>
               </Card>
             ) : (

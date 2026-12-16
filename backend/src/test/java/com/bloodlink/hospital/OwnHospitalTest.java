@@ -91,7 +91,7 @@ class OwnHospitalTest {
 
 		mvc.perform(update(hospitalAdmin("colombo-admin"), "Renamed", "COLOMBO"))
 				.andExpect(status().isForbidden())
-				.andExpect(jsonPath("$.detail").value("Your hospital is deactivated. Contact the platform admin."));
+				.andExpect(jsonPath("$.detail").value("Your hospital is deactivated. Please contact the platform administrator."));
 	}
 
 	@Test
@@ -99,7 +99,7 @@ class OwnHospitalTest {
 		mvc.perform(get("/api/v1/hospitals/mine").with(hospitalStaff("new-staff")))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.detail")
-						.value("Your account is not linked to a hospital yet. Ask your hospital admin or the platform admin to link it."));
+						.value("Your account isn't assigned to a hospital yet. Ask your hospital administrator to add you."));
 	}
 
 	@Test

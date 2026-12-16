@@ -48,7 +48,7 @@ public class BloodRequestService {
 		Hospital hospital = hospitals.hospitalOf(user);
 		if (!hospital.isActive()) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-					"Your hospital is deactivated. Contact the platform admin.");
+					"Your hospital is deactivated. Please contact the platform administrator.");
 		}
 		if (form.neededBy().isBefore(LocalDate.now(clock))) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Needed-by date can't be in the past.");

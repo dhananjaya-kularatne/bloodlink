@@ -68,7 +68,7 @@ public class HospitalService {
 	public Hospital hospitalOf(AppUser user) {
 		if (user.getHospitalId() == null) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-					"Your account is not linked to a hospital yet. Ask your hospital admin or the platform admin to link it.");
+					"Your account isn't assigned to a hospital yet. Ask your hospital administrator to add you.");
 		}
 		return get(user.getHospitalId());
 	}
@@ -94,7 +94,7 @@ public class HospitalService {
 		Hospital hospital = activeHospitalOf(admin);
 		if (email.strip().equalsIgnoreCase(admin.getEmail())) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT,
-					"You can't change your own role. Ask another admin of your hospital or the platform admin.");
+					"You can't change your own role. Ask another administrator of your hospital or the platform administrator.");
 		}
 		return users.linkToHospital(email, hospital.getId(), role);
 	}
@@ -116,7 +116,7 @@ public class HospitalService {
 		Hospital hospital = hospitalOf(user);
 		if (!hospital.isActive()) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-					"Your hospital is deactivated. Contact the platform admin.");
+					"Your hospital is deactivated. Please contact the platform administrator.");
 		}
 		return hospital;
 	}

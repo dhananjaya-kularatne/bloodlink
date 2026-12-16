@@ -21,14 +21,14 @@ const DONOR_FEATURES: Feature[] = [
 ]
 
 const HOSPITAL_FEATURES: Feature[] = [
-  { icon: 'hospital', title: 'My hospital', text: 'Your hospital’s details. Hospital admins also manage its staff and admins here.', to: '/my-hospital' },
+  { icon: 'hospital', title: 'My hospital', text: 'Your hospital’s details. Hospital administrators also manage its staff here.', to: '/my-hospital' },
   { icon: 'clipboard', title: 'Blood requests', text: 'Post requests and see how many donors were matched.', to: '/requests' },
   { icon: 'users', title: 'Donor responses', text: 'Open a request to see who accepted and call them.', to: '/requests' },
 ]
 
 const ADMIN_FEATURES: Feature[] = [
   { icon: 'hospital', title: 'Hospitals', text: 'Register hospitals and switch them on or off.', to: '/hospitals' },
-  { icon: 'users', title: 'Staff accounts', text: 'Link each hospital’s first admin.', to: '/hospitals' },
+  { icon: 'users', title: 'Staff accounts', text: 'Add each hospital’s first administrator.', to: '/hospitals' },
 ]
 
 function featuresFor(roles: string[]): Feature[] {
@@ -106,7 +106,7 @@ export default function AccountSummary() {
             Welcome back{me.givenName ? `, ${me.givenName}` : ''}
           </h1>
           <p className="mt-3 max-w-xl text-brand-100">
-            Here is what you can do in BloodLink today.
+            Choose where you would like to start.
           </p>
         </div>
       </section>
@@ -117,7 +117,7 @@ export default function AccountSummary() {
             <Avatar name={displayName} />
             <div>
               <h2 className="font-bold">Your account</h2>
-              <p className="text-sm text-muted">Saved in BloodLink</p>
+              <p className="text-sm text-muted">Your BloodLink account details</p>
             </div>
           </div>
           <dl className="mt-6 divide-y divide-line">

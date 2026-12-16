@@ -1,0 +1,7 @@
+# Keep build output, editor files and secrets out of the image.
+target/
+.env
+.env.*
+*.iml
+.idea/
+.vscode/

@@ -39,7 +39,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 class HospitalMembersTest {
 
 	private static final String NO_ACCOUNT =
-			"No BloodLink account uses this email. Ask them to sign up and sign in to BloodLink once.";
+			"No BloodLink account uses this email. Ask them to sign up and sign in to BloodLink first.";
 
 	@Autowired
 	private MockMvc mvc;

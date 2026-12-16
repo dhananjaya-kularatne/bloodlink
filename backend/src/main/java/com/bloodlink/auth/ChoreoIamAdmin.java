@@ -69,7 +69,7 @@ class ChoreoIamAdmin implements IamRoles, IamUsers {
 		}
 		if (!admin.configured()) {
 			throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-					"Role changes aren't set up on the server yet. Contact the platform admin.");
+					"Adding staff isn't available right now. Please contact the platform administrator.");
 		}
 		try {
 			String roleId = roleId(role);
@@ -92,7 +92,7 @@ class ChoreoIamAdmin implements IamRoles, IamUsers {
 		catch (RestClientException | IllegalStateException failure) {
 			log.warn("Choreo IAM refused to {} role {} for user {}", action, role.claimValue(), iamUserId, failure);
 			throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-					"Choreo IAM couldn't update the role. Try again in a moment.");
+					"The role couldn't be updated. Please try again in a moment.");
 		}
 	}
 

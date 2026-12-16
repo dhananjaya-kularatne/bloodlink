@@ -56,6 +56,16 @@ jobs:
       - name: Build
         run: npm run build
 
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Checks that the backend image still builds; the deploy workflow publishes it.
+      - name: Build the backend image
+        run: docker build backend
+
   dependency-review:
     name: Dependency review
     if: github.event_name == 'pull_request'

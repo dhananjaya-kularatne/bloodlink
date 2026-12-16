@@ -28,9 +28,9 @@ export default function HospitalsPage() {
   return (
     <PageShell>
       <PageHeader
-        eyebrow="Platform admin"
+        eyebrow="Platform administrator"
         title="Hospitals"
-        text="Add hospital blood banks, switch them on or off, and link each hospital's staff accounts."
+        text="Add hospital blood banks, activate or deactivate them, and add each hospital's administrators."
         action={
           hospitals.length > 0 &&
           !adding && (
@@ -121,7 +121,7 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
       <img src={hospitalStaff} alt="" className="h-44 w-auto" />
       <h2 className="mt-6 text-xl font-extrabold">No hospitals yet</h2>
       <p className="mt-2 max-w-md text-muted">
-        Add the first hospital blood bank. You can then link its administrators and staff to it.
+        Add the first hospital blood bank, then add its administrator.
       </p>
       <button type="button" onClick={onAdd} className={`${buttonClass()} mt-6`}>
         <Icon name="plus" className="size-4" />
@@ -245,7 +245,7 @@ function HospitalPanel({ hospital, onChanged }: { hospital: Hospital; onChanged:
         <p className="mt-5 text-sm text-muted">
           {hospital.active
             ? 'Staff can sign in and work for this hospital. Deactivate it to pause its access without losing any records.'
-            : 'This hospital is paused. Its staff cannot post requests or change its details until you activate it again.'}
+            : 'This hospital is deactivated. Its staff cannot post requests or change its details until you activate it again.'}
         </p>
         {error && (
           <div className="mt-4">
