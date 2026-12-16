@@ -1,4 +1,5 @@
 import { useThunderID } from '@thunderid/react'
+import { Link } from 'react-router'
 import { goToSignUp } from '../auth/signUp.ts'
 import donorCheckup from '../assets/illustrations/donor-checkup.svg'
 import hospitalStaff from '../assets/illustrations/hospital-staff.svg'
@@ -7,7 +8,7 @@ import Icon, { type IconName } from '../components/Icon.tsx'
 
 const TRUST_POINTS: { icon: IconName; label: string }[] = [
   { icon: 'shieldCheck', label: 'Secure sign-in' },
-  { icon: 'zap', label: 'Matched in seconds' },
+  { icon: 'zap', label: 'Instant matching' },
   { icon: 'lock', label: 'Private until you accept' },
 ]
 
@@ -71,29 +72,34 @@ const CAN_GIVE_TO: Record<string, string[]> = {
 
 const FAQS = [
   {
+    id: 'faq-who-can-register',
     question: 'Who can register as a donor?',
     answer:
       'Anyone aged 18 to 60 who lives in Sri Lanka and knows their blood group. Hospital staff still check that you are fit to donate on the day.',
   },
   {
+    id: 'faq-how-often',
     question: 'How often will I be asked to donate?',
     answer:
       'Only when a hospital in your district needs a blood group you can give to, and at least four months have passed since your last donation. You can switch your availability off at any time.',
   },
   {
+    id: 'faq-phone-number',
     question: 'Who can see my phone number?',
     answer:
       'Nobody, until you accept a request. Then only the hospital that made that request can see it.',
   },
   {
+    id: 'faq-hospitals-join',
     question: 'How does a hospital join BloodLink?',
     answer:
-      'The BloodLink administrator registers the hospital and links its first admin. That admin then adds the rest of the blood bank team.',
+      'The BloodLink administrator registers the hospital and adds its first administrator. That administrator then adds the rest of the blood bank team.',
   },
   {
-    question: 'Is BloodLink a real medical service?',
+    id: 'faq-eligibility',
+    question: 'Does BloodLink decide whether I can donate?',
     answer:
-      'No. BloodLink is a portfolio project that uses demonstration data. It does not decide medical eligibility.',
+      'No. BloodLink matches donors with hospital requests. Hospital staff check that you are fit to donate before every donation.',
   },
 ]
 
@@ -113,7 +119,7 @@ function SectionHeading({ title, light = false }: { title: string; light?: boole
 }
 
 export default function LandingPage() {
-  const { signIn } = useThunderID()
+  const { signIn, isSignedIn } = useThunderID()
 
   return (
     <>
@@ -142,14 +148,24 @@ export default function LandingPage() {
               donors who are compatible, nearby and eligible see the request in BloodLink.
             </p>
             <div className="mt-9 flex flex-wrap gap-4">
-              <button
-                type="button"
-                onClick={goToSignUp}
-                className="inline-flex items-center gap-2 rounded-lg bg-brand px-7 py-3.5 font-semibold text-white shadow-lg shadow-brand/25 transition hover:bg-brand-dark"
-              >
-                Become a donor
-                <Icon name="arrowRight" className="size-4" />
-              </button>
+              {isSignedIn ? (
+                <Link
+                  to="/"
+                  className="inline-flex items-center gap-2 rounded-lg bg-brand px-7 py-3.5 font-semibold text-white shadow-lg shadow-brand/25 transition hover:bg-brand-dark"
+                >
+                  Go to your dashboard
+                  <Icon name="arrowRight" className="size-4" />
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={goToSignUp}
+                  className="inline-flex items-center gap-2 rounded-lg bg-brand px-7 py-3.5 font-semibold text-white shadow-lg shadow-brand/25 transition hover:bg-brand-dark"
+                >
+                  Become a donor
+                  <Icon name="arrowRight" className="size-4" />
+                </button>
+              )}
               <a
                 href="#how-it-works"
                 className="inline-flex items-center gap-2 rounded-lg border border-brand bg-white px-7 py-3.5 font-semibold text-brand transition hover:bg-brand-50"
@@ -181,12 +197,12 @@ export default function LandingPage() {
               className="relative w-full"
             />
             <div className="absolute top-4 -left-2 flex items-center gap-3 rounded-2xl bg-white p-3 pr-5 shadow-xl shadow-brand/10 ring-1 ring-line sm:left-0">
-              <span className="flex size-11 items-center justify-center rounded-xl bg-brand text-sm font-extrabold text-white">
-                O−
+              <span className="flex size-11 items-center justify-center rounded-xl bg-brand text-white">
+                <Icon name="bell" className="size-5" />
               </span>
               <div className="leading-tight">
-                <p className="text-sm font-bold">2 units needed</p>
-                <p className="text-xs text-muted">Colombo · Urgent</p>
+                <p className="text-sm font-bold">Urgent requests</p>
+                <p className="text-xs text-muted">Sent to compatible donors</p>
               </div>
             </div>
             <div className="absolute right-0 bottom-2 flex items-center gap-3 rounded-2xl bg-white p-3 pr-5 shadow-xl shadow-brand/10 ring-1 ring-line">
@@ -194,7 +210,7 @@ export default function LandingPage() {
                 <Icon name="check" className="size-6" />
               </span>
               <div className="leading-tight">
-                <p className="text-sm font-bold">3 donors accepted</p>
+                <p className="text-sm font-bold">Donor accepted</p>
                 <p className="text-xs text-muted">Contact details shared</p>
               </div>
             </div>
@@ -273,14 +289,16 @@ export default function LandingPage() {
                     </li>
                   ))}
                 </ul>
-                <button
-                  type="button"
-                  onClick={goToSignUp}
-                  className="mt-8 inline-flex items-center gap-2 rounded-lg bg-brand px-6 py-3 font-semibold text-white transition hover:bg-brand-dark"
-                >
-                  Become a donor
-                  <Icon name="arrowRight" className="size-4" />
-                </button>
+                {!isSignedIn && (
+                  <button
+                    type="button"
+                    onClick={goToSignUp}
+                    className="mt-8 inline-flex items-center gap-2 rounded-lg bg-brand px-6 py-3 font-semibold text-white transition hover:bg-brand-dark"
+                  >
+                    Become a donor
+                    <Icon name="arrowRight" className="size-4" />
+                  </button>
+                )}
               </div>
             </article>
 
@@ -290,7 +308,7 @@ export default function LandingPage() {
               </div>
               <div className="p-8 sm:p-10">
                 <p className="text-sm font-bold tracking-wider text-brand uppercase">For hospitals</p>
-                <h3 className="mt-2 text-2xl font-extrabold">Reach donors without the phone tree</h3>
+                <h3 className="mt-2 text-2xl font-extrabold">Reach eligible donors faster</h3>
                 <ul className="mt-6 space-y-3">
                   {HOSPITAL_POINTS.map((point) => (
                     <li key={point} className="flex gap-3">
@@ -299,14 +317,16 @@ export default function LandingPage() {
                     </li>
                   ))}
                 </ul>
-                <button
-                  type="button"
-                  onClick={() => signIn()}
-                  className="mt-8 inline-flex items-center gap-2 rounded-lg border border-brand bg-white px-6 py-3 font-semibold text-brand transition hover:bg-brand-50"
-                >
-                  Hospital sign in
-                  <Icon name="arrowRight" className="size-4" />
-                </button>
+                {!isSignedIn && (
+                  <button
+                    type="button"
+                    onClick={() => signIn()}
+                    className="mt-8 inline-flex items-center gap-2 rounded-lg border border-brand bg-white px-6 py-3 font-semibold text-brand transition hover:bg-brand-50"
+                  >
+                    Hospital sign in
+                    <Icon name="arrowRight" className="size-4" />
+                  </button>
+                )}
               </div>
             </article>
           </div>
@@ -385,8 +405,9 @@ export default function LandingPage() {
           <div className="mt-12 space-y-4">
             {FAQS.map((faq) => (
               <details
-                key={faq.question}
-                className="group rounded-2xl bg-brand-50 px-6 py-5 ring-1 ring-brand-200 open:bg-white open:shadow-lg open:shadow-brand/5"
+                key={faq.id}
+                id={faq.id}
+                className="group scroll-mt-28 rounded-2xl bg-brand-50 px-6 py-5 ring-1 ring-brand-200 open:bg-white open:shadow-lg open:shadow-brand/5"
               >
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-bold">
                   {faq.question}
@@ -402,6 +423,7 @@ export default function LandingPage() {
       </section>
 
       {/* Call to action */}
+      {!isSignedIn && (
       <section className="bg-white px-6 pb-24">
         <div className="relative mx-auto max-w-7xl overflow-hidden rounded-3xl bg-gradient-to-br from-brand to-brand-dark px-8 py-14 text-white sm:px-14">
           <div aria-hidden="true" className="absolute -top-20 -right-16 size-72 rounded-full bg-white/10" />
@@ -409,10 +431,10 @@ export default function LandingPage() {
           <div className="relative flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
             <div>
               <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-                Ready for the next request?
+                Become a blood donor
               </h2>
               <p className="mt-3 max-w-xl text-lg text-brand-100">
-                Register in a few minutes. You will only see requests you can really help with.
+                Registration takes a few minutes, and you only receive requests you can help with.
               </p>
             </div>
             <button
@@ -426,6 +448,7 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+      )}
     </>
   )
 }

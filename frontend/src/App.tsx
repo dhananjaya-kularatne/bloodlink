@@ -5,6 +5,7 @@ import DonationsPage from './pages/DonationsPage.tsx'
 import DonorProfilePage from './pages/DonorProfilePage.tsx'
 import HomePage from './pages/HomePage.tsx'
 import HospitalsPage from './pages/HospitalsPage.tsx'
+import LandingPage from './pages/LandingPage.tsx'
 import MatchesPage from './pages/MatchesPage.tsx'
 import MyHospitalPage from './pages/MyHospitalPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
@@ -17,6 +18,8 @@ const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { path: '/', element: <HomePage /> },
+      // The public information page, also reachable when signed in.
+      { path: '/about', element: <LandingPage /> },
       {
         path: '/hospitals',
         element: <RequireRole roles={['platform_admin']}><HospitalsPage /></RequireRole>,
