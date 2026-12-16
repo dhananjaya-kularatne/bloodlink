@@ -59,6 +59,10 @@ class ChoreoIamRoles implements IamRoles {
 	}
 
 	private void change(String iamUserId, Role role, String action, HttpStatus alreadyDone) {
+		// The machine app could change any role, so the backend limits itself to the two hospital roles.
+		if (role != Role.HOSPITAL_ADMIN && role != Role.HOSPITAL_STAFF) {
+			throw new IllegalArgumentException("BloodLink only changes hospital roles, not " + role.claimValue());
+		}
 		if (!admin.configured()) {
 			throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
 					"Role changes aren't set up on the server yet. Contact the platform admin.");

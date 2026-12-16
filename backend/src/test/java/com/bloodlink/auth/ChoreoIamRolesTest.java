@@ -89,6 +89,15 @@ class ChoreoIamRolesTest {
 	}
 
 	@Test
+	void neverTouchesRolesOtherThanHospitalOnes() {
+		assertThatThrownBy(() -> roles.assign("user-1", Role.PLATFORM_ADMIN))
+				.isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> roles.remove("user-1", Role.PLATFORM_ADMIN))
+				.isInstanceOf(IllegalArgumentException.class);
+		server.verify();
+	}
+
+	@Test
 	void missingSetupIsA503WithoutCallingChoreo() {
 		ChoreoIamRoles unconfigured = new ChoreoIamRoles(PROPERTIES, new IamAdminProperties("", "", "system"),
 				RestClient.builder());
