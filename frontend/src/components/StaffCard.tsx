@@ -95,7 +95,8 @@ export default function StaffCard(props: {
                       {member.role ? ROLE_LABELS[member.role] : 'No role'}
                     </span>
                   </p>
-                  <p className="truncate text-sm text-muted">{member.email}</p>
+                  {member.username && <p className="truncate text-sm font-medium text-ink/80">{member.username}</p>}
+                  <p className="text-sm break-all text-muted">{member.email}</p>
                 </div>
                 {props.canRemove(member) && (
                   <button

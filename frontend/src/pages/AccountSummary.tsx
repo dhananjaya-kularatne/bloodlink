@@ -87,6 +87,7 @@ export default function AccountSummary() {
   const displayName = personName(me)
   const details = [
     { label: 'Name', value: displayName },
+    { label: 'Username', value: me.username || 'Not available yet' },
     { label: 'Email', value: me.email || 'Not provided' },
     { label: 'Role', value: roleLabel(me.roles) },
   ]

@@ -6,6 +6,7 @@ export type District = string
 
 export interface Me {
   id: string
+  username: string | null
   email: string | null
   givenName: string | null
   familyName: string | null
@@ -23,6 +24,7 @@ export interface Hospital {
 
 export interface Member {
   id: string
+  username: string | null
   email: string | null
   givenName: string | null
   familyName: string | null
