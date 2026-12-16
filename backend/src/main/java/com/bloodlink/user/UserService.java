@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import com.bloodlink.auth.IamRoles;
 import com.bloodlink.auth.Role;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -24,10 +25,14 @@ public class UserService {
 
 	private final IamRoles iamRoles;
 
-	UserService(AppUserRepository users, TransactionTemplate transaction, IamRoles iamRoles) {
+	private final ApplicationEventPublisher events;
+
+	UserService(AppUserRepository users, TransactionTemplate transaction, IamRoles iamRoles,
+			ApplicationEventPublisher events) {
 		this.users = users;
 		this.transaction = transaction;
 		this.iamRoles = iamRoles;
+		this.events = events;
 	}
 
 	/** Returns the signed-in user, saving them on their first API call. */
@@ -77,6 +82,9 @@ public class UserService {
 		if (oldRole != role || !hospitalId.equals(user.getHospitalId())) {
 			user.joinHospital(hospitalId, role, now());
 		}
+		if (oldRole == null) {
+			events.publishEvent(new HospitalRoleChanged(user.getId()));
+		}
 		return user;
 	}
 
@@ -101,6 +109,7 @@ public class UserService {
 			iamRoles.remove(user.getIamSubject(), user.getHospitalRole());
 		}
 		user.leaveHospital(now());
+		events.publishEvent(new HospitalRoleChanged(user.getId()));
 	}
 
 	private AppUser memberOf(UUID userId, UUID hospitalId) {
@@ -115,7 +124,12 @@ public class UserService {
 		Instant now = now();
 		return users.findByIamSubject(jwt.getSubject())
 				.map(user -> {
+					Role before = user.getHospitalRole();
 					user.updateProfile(profile, now);
+					// A role changed in the Choreo console also changes who can be matched.
+					if ((before == null) != (user.getHospitalRole() == null)) {
+						events.publishEvent(new HospitalRoleChanged(user.getId()));
+					}
 					return user;
 				})
 				.orElseGet(() -> users.saveAndFlush(new AppUser(jwt.getSubject(), profile, now)));

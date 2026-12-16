@@ -5,7 +5,9 @@ import static com.bloodlink.TestApi.link;
 import static com.bloodlink.TestApi.saveDonorProfile;
 import static com.bloodlink.TestTokens.donor;
 import static com.bloodlink.TestTokens.hospitalStaff;
+import static com.bloodlink.TestTokens.platformAdmin;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -16,6 +18,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 
+import com.bloodlink.TestApi;
 import com.bloodlink.TestcontainersConfiguration;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,10 +49,13 @@ class DonorMatchingTest {
 	@Autowired
 	private JdbcTemplate jdbc;
 
+	private String hospitalId;
+
 	@BeforeEach
 	void setUp() throws Exception {
 		jdbc.execute("TRUNCATE hospital, app_user CASCADE");
-		link(mvc, hospitalStaff("staff"), createHospital(mvc, "Colombo General", "COLOMBO"));
+		hospitalId = createHospital(mvc, "Colombo General", "COLOMBO");
+		link(mvc, hospitalStaff("staff"), hospitalId);
 	}
 
 	@Test
@@ -106,6 +112,39 @@ class DonorMatchingTest {
 	}
 
 	@Test
+	void skipsDonorsWhoWorkForAHospital() throws Exception {
+		saveDonorProfile(mvc, donor("donor"), "O_NEG", "COLOMBO", AGED_30, null, true);
+		saveDonorProfile(mvc, donor("nurse"), "O_NEG", "COLOMBO", AGED_30, null, true);
+		addAsStaff("nurse");
+
+		assertThat(matchedDonors(postRequest("O_NEG", 1))).containsExactly("donor");
+	}
+
+	@Test
+	void joiningAHospitalWithdrawsMatchesAndLeavingBringsThemBack() throws Exception {
+		saveDonorProfile(mvc, donor("nurse"), "O_NEG", "COLOMBO", AGED_30, null, true);
+		String requestId = postRequest("O_NEG", 1);
+		assertThat(matchedDonors(requestId)).containsExactly("nurse");
+
+		String nurseId = addAsStaff("nurse");
+		assertThat(matchedDonors(requestId)).isEmpty();
+
+		mvc.perform(delete("/api/v1/hospitals/{id}/members/{userId}", hospitalId, nurseId).with(platformAdmin("pa")))
+				.andExpect(status().isNoContent());
+		assertThat(matchedDonors(requestId)).containsExactly("nurse");
+	}
+
+	@Test
+	void roleGivenInTheChoreoConsoleAlsoWithdrawsMatches() throws Exception {
+		saveDonorProfile(mvc, donor("nurse"), "O_NEG", "COLOMBO", AGED_30, null, true);
+		String requestId = postRequest("O_NEG", 1);
+
+		mvc.perform(get("/api/v1/me").with(hospitalStaff("nurse"))).andExpect(status().isOk());
+
+		assertThat(matchedDonors(requestId)).isEmpty();
+	}
+
+	@Test
 	void everyMatchStartsPending() throws Exception {
 		saveDonorProfile(mvc, donor("one"), "AB_NEG", "COLOMBO", AGED_30, null, true);
 		saveDonorProfile(mvc, donor("two"), "O_NEG", "COLOMBO", AGED_30, null, true);
@@ -149,6 +188,15 @@ class DonorMatchingTest {
 
 		mvc.perform(get("/api/v1/requests/{id}", (String) JsonPath.read(body, "$.id")).with(hospitalStaff("staff")))
 				.andExpect(status().isOk());
+	}
+
+	private String addAsStaff(String subject) throws Exception {
+		String body = mvc.perform(post("/api/v1/hospitals/{id}/members", hospitalId).with(platformAdmin("pa"))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(TestApi.memberJson(subject + "@example.com", "hospital_staff")))
+				.andExpect(status().isCreated())
+				.andReturn().getResponse().getContentAsString();
+		return JsonPath.read(body, "$.id");
 	}
 
 	private String postRequest(String bloodGroup, int units) throws Exception {
