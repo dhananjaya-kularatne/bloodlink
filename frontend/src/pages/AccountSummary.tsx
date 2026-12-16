@@ -110,7 +110,7 @@ export default function AccountSummary() {
         </div>
       </section>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_2fr]">
+      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <section className="rounded-3xl bg-white p-8 shadow-sm ring-1 ring-line">
           <div className="flex items-center gap-4">
             <Avatar name={displayName} />

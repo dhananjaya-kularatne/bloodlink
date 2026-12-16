@@ -63,7 +63,7 @@ export default function HospitalsPage() {
           {hospitals.length === 0 ? (
             !adding && <EmptyState onAdd={() => setAdding(true)} />
           ) : (
-            <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1fr_26rem]">
+            <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_26rem]">
               <section className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-line">
                 <div className="flex items-center justify-between border-b border-line px-6 py-4">
                   <h2 className="font-bold">All hospitals</h2>
