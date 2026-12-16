@@ -69,7 +69,7 @@ export default function StaffCard(props: {
     <Card>
       <div className="flex items-center justify-between">
         <h2 className="font-bold">Staff accounts</h2>
-        {state.status === 'ready' && <span className="text-sm text-muted">{members.length} linked</span>}
+        {state.status === 'ready' && <span className="text-sm text-muted">{members.length} {members.length === 1 ? 'member' : 'members'}</span>}
       </div>
 
       {state.status === 'loading' && <div className="mt-4 h-16 animate-pulse rounded-xl bg-brand-50" />}

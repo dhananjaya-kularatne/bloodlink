@@ -35,7 +35,7 @@ export default function SignedUpPage() {
           </p>
         )}
         <button type="button" onClick={() => signIn().catch(() => setFailed(true))} className={`${buttonClass(failed ? 'primary' : 'secondary')} mt-6`}>
-          {failed ? 'Try again' : 'Not moving? Sign in'}
+          {failed ? 'Try again' : 'Continue to sign in'}
           <Icon name="arrowRight" className="size-4" />
         </button>
       </section>

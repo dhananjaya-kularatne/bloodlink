@@ -167,7 +167,7 @@ function ProfileForm(props: { profile: DonorProfile | null; available: boolean; 
             label="Mobile number"
             htmlFor="donor-phone"
             error={fieldError('phone') && (phone.trim() ? fieldError('phone') : 'Enter your mobile number.')}
-            hint="A Sri Lankan mobile number, such as 077 123 4567.">
+            hint="A Sri Lankan mobile number, for example 077 123 4567.">
             <input
               id="donor-phone"
               type="tel"
