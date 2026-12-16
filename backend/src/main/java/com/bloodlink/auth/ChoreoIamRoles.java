@@ -28,6 +28,8 @@ class ChoreoIamRoles implements IamRoles {
 
 	private final IamAdminProperties admin;
 
+	private final String issuer;
+
 	private final RestClient rest;
 
 	private final Map<Role, String> roleIds = new ConcurrentHashMap<>();
@@ -43,6 +45,7 @@ class ChoreoIamRoles implements IamRoles {
 
 	ChoreoIamRoles(IamProperties iam, IamAdminProperties admin, RestClient.Builder builder) {
 		this.admin = admin;
+		this.issuer = iam.issuer();
 		this.rest = builder.baseUrl(iam.issuer()).build();
 	}
 
@@ -124,6 +127,8 @@ class ChoreoIamRoles implements IamRoles {
 			if (admin.scope() != null && !admin.scope().isBlank()) {
 				form.add("scope", admin.scope());
 			}
+			// Choreo IAM needs to know the token is for its own management API.
+			form.add("resource", issuer);
 			Map<?, ?> response = rest.post()
 					.uri("/oauth2/token")
 					.headers(headers -> headers.setBasicAuth(admin.clientId(), admin.clientSecret()))

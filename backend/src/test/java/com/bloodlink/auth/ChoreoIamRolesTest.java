@@ -44,7 +44,7 @@ class ChoreoIamRolesTest {
 		server.expect(once(), requestTo(IAM + "/oauth2/token"))
 				.andExpect(method(HttpMethod.POST))
 				.andExpect(header("Authorization", "Basic bWFjaGluZTpzZWNyZXQ="))
-				.andExpect(content().string("grant_type=client_credentials&scope=system"))
+				.andExpect(content().string("grant_type=client_credentials&scope=system&resource=https%3A%2F%2Fiam.test.example"))
 				.andRespond(withSuccess("{\"access_token\": \"t1\", \"expires_in\": 3600}", MediaType.APPLICATION_JSON));
 		server.expect(once(), requestTo(IAM + "/roles?limit=100&offset=0"))
 				.andExpect(header("Authorization", "Bearer t1"))
