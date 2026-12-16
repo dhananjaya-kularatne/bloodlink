@@ -68,9 +68,10 @@ export default function MyHospitalPage() {
             {isAdmin && (
               <StaffCard
                 path="/hospitals/mine/members"
-                hint="They need a hospital admin or staff role and must have signed in to BloodLink once."
-                emptyText="No staff are linked yet. Link your blood bank staff by their email."
+                hint="They need a BloodLink account. Ask them to sign up and sign in once first."
+                emptyText="No staff are added yet. Add your blood bank staff by their email."
                 canRemove={(member) => member.email?.toLowerCase() !== profile?.email.toLowerCase()}
+                defaultRole="hospital_staff"
               />
             )}
           </div>
@@ -83,11 +84,11 @@ export default function MyHospitalPage() {
               <>
                 <h2 className="mt-5 font-bold">Adding staff or admins</h2>
                 <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-muted">
-                  <li>Ask the platform admin to give their account the hospital staff or admin role.</li>
-                  <li>They sign in to BloodLink once.</li>
-                  <li>Link them here by their email.</li>
+                  <li>They sign up for BloodLink and sign in once.</li>
+                  <li>Add them here by email and pick Staff or Admin.</li>
+                  <li>They sign in again to get their new access.</li>
                 </ol>
-                <p className="mt-4 text-sm text-muted">You can remove anyone except yourself.</p>
+                <p className="mt-4 text-sm text-muted">You can remove anyone except yourself. Removing someone also takes their role away.</p>
               </>
             ) : (
               <>

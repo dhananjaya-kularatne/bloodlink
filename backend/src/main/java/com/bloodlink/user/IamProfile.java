@@ -1,5 +1,6 @@
 package com.bloodlink.user;
 
+import java.time.Instant;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -8,21 +9,29 @@ import com.bloodlink.auth.RolesClaimConverter;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 /** The profile details Choreo IAM puts in the access token, cleaned up for storage. */
-record IamProfile(String email, String givenName, String familyName, Role hospitalRole) {
+record IamProfile(String email, String givenName, String familyName, Role hospitalRole, boolean platformAdmin,
+		Instant issuedAt) {
 
 	static IamProfile from(Jwt jwt) {
+		Set<Role> roles = roles(jwt);
 		return new IamProfile(
 				clean(jwt.getClaimAsString("email"), 320),
 				clean(jwt.getClaimAsString("given_name"), 255),
 				clean(jwt.getClaimAsString("family_name"), 255),
-				hospitalRole(jwt));
+				hospitalRole(roles),
+				roles.contains(Role.PLATFORM_ADMIN),
+				jwt.getIssuedAt());
 	}
 
-	// Read the same way as for access checks; admin wins if a token has both hospital roles.
-	private static Role hospitalRole(Jwt jwt) {
-		Set<Role> roles = new RolesClaimConverter().convert(jwt).stream()
+	// Read the same way as for access checks.
+	private static Set<Role> roles(Jwt jwt) {
+		return new RolesClaimConverter().convert(jwt).stream()
 				.flatMap(authority -> Role.fromAuthority(authority.getAuthority()).stream())
 				.collect(Collectors.toSet());
+	}
+
+	// Admin wins if a token has both hospital roles.
+	private static Role hospitalRole(Set<Role> roles) {
 		if (roles.contains(Role.HOSPITAL_ADMIN)) {
 			return Role.HOSPITAL_ADMIN;
 		}

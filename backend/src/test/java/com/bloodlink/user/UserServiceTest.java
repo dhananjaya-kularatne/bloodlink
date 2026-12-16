@@ -2,7 +2,9 @@ package com.bloodlink.user;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 import com.bloodlink.TestcontainersConfiguration;
 import com.bloodlink.auth.Role;
@@ -92,15 +94,41 @@ class UserServiceTest {
 
 	@Test
 	void platformAdminsAndDonorsHaveNoHospitalRole() {
-		assertThat(userService.syncFromToken(token("pa@example.com", List.of("platform_admin"))).getHospitalRole())
-				.isNull();
+		AppUser admin = userService.syncFromToken(token("pa@example.com", List.of("platform_admin")));
+
+		assertThat(admin.getHospitalRole()).isNull();
+		assertThat(admin.isPlatformAdmin()).isTrue();
+	}
+
+	@Test
+	void roleGivenInBloodLinkOutlastsOlderTokensOnly() {
+		Instant signedIn = Instant.now().minusSeconds(60);
+		AppUser user = userService.syncFromToken(token("d@example.com", List.of(), signedIn));
+		UUID hospitalId = UUID.fromString(jdbc.queryForObject(
+				"INSERT INTO hospital (id, name, district, active, created_at, updated_at) "
+						+ "VALUES (gen_random_uuid(), 'Colombo General', 'COLOMBO', true, now(), now()) RETURNING id",
+				String.class));
+		userService.linkToHospital("d@example.com", hospitalId, Role.HOSPITAL_STAFF);
+
+		userService.syncFromToken(token("d@example.com", List.of(), signedIn));
+		assertThat(users.findById(user.getId()).orElseThrow().getHospitalRole()).isEqualTo(Role.HOSPITAL_STAFF);
+
+		userService.syncFromToken(token("d@example.com", List.of(), Instant.now().plusSeconds(60)));
+		assertThat(users.findById(user.getId()).orElseThrow().getHospitalRole()).isNull();
 	}
 
 	private static Jwt token(String email, List<String> roles) {
-		return Jwt.withTokenValue("token").header("alg", "RS256").subject(SUBJECT)
+		return token(email, roles, null);
+	}
+
+	private static Jwt token(String email, List<String> roles, Instant issuedAt) {
+		Jwt.Builder builder = Jwt.withTokenValue("token").header("alg", "RS256").subject(SUBJECT)
 				.claim("email", email)
-				.claim("roles", roles)
-				.build();
+				.claim("roles", roles);
+		if (issuedAt != null) {
+			builder.issuedAt(issuedAt);
+		}
+		return builder.build();
 	}
 
 	private static Jwt token(String email, String givenName, String familyName) {

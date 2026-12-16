@@ -8,6 +8,8 @@ import java.util.UUID;
 
 import com.bloodlink.matching.DonorMatcher;
 import com.bloodlink.user.AppUser;
+import com.bloodlink.user.HospitalRoleChanged;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -65,6 +67,12 @@ public class DonorService {
 		profiles.findById(donorProfileId).orElseThrow().recordDonation(day, now());
 		// They must now wait, so their unanswered matches elsewhere are withdrawn.
 		matcher.refreshMatches(donorProfileId);
+	}
+
+	// Joining a hospital withdraws their unanswered matches; leaving one matches them again.
+	@EventListener
+	void onHospitalRoleChanged(HospitalRoleChanged event) {
+		profiles.findByUserId(event.userId()).ifPresent(profile -> matcher.refreshMatches(profile.getId()));
 	}
 
 	// Matching applies the 18 to 60 rule; this only catches impossible dates.

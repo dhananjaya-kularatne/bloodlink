@@ -10,16 +10,20 @@ import { Alert, Card, Field } from './ui.tsx'
 
 const ROLE_LABELS: Record<string, string> = { hospital_admin: 'Admin', hospital_staff: 'Staff' }
 
-/** A hospital's linked accounts, with a form to link more by email. Used by platform and hospital admins. */
+type HospitalRole = 'hospital_staff' | 'hospital_admin'
+
+/** A hospital's accounts, with a form to add more by email and role. Used by platform and hospital admins. */
 export default function StaffCard(props: {
   path: string
   hint: string
   emptyText: string
   canRemove: (member: Member) => boolean
+  defaultRole: HospitalRole
 }) {
   const { post, remove } = useApi()
   const { state, setData, reload } = useResource<Member[]>(props.path)
   const [email, setEmail] = useState('')
+  const [role, setRole] = useState<HospitalRole>(props.defaultRole)
   const [linking, setLinking] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -32,9 +36,11 @@ export default function StaffCard(props: {
     setError(null)
     setNotice(null)
     try {
-      const member = await post<Member>(props.path, { email: email.trim() })
+      const member = await post<Member>(props.path, { email: email.trim(), role })
       setData([...members.filter((m) => m.id !== member.id), member])
-      setNotice(`${personName(member)} is now linked to this hospital.`)
+      setNotice(
+        `${personName(member)} is now ${role === 'hospital_admin' ? 'an admin' : 'staff'} here. It takes effect the next time they sign in.`,
+      )
       setEmail('')
     } catch (caught) {
       const apiError = toApiError(caught)
@@ -107,8 +113,8 @@ export default function StaffCard(props: {
         ))}
 
       <form onSubmit={link} noValidate className="mt-6 border-t border-line pt-6">
-        <Field label="Link an account by email" htmlFor="member-email" hint={props.hint}>
-          <div className="flex gap-2">
+        <Field label="Add someone by email" htmlFor="member-email" hint={props.hint}>
+          <div className="flex flex-col gap-2 sm:flex-row">
             <input
               id="member-email"
               type="email"
@@ -117,8 +123,17 @@ export default function StaffCard(props: {
               placeholder="name@hospital.lk"
               className={inputClass}
             />
+            <select
+              aria-label="Role"
+              value={role}
+              onChange={(event) => setRole(event.target.value as HospitalRole)}
+              className={`${inputClass} sm:w-32`}
+            >
+              <option value="hospital_staff">Staff</option>
+              <option value="hospital_admin">Admin</option>
+            </select>
             <button type="submit" disabled={linking || !email.trim()} className={buttonClass()}>
-              {linking ? 'Linking…' : 'Link'}
+              {linking ? 'Adding…' : 'Add'}
             </button>
           </div>
         </Field>
