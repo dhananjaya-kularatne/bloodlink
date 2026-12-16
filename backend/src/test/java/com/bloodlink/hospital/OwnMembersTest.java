@@ -38,7 +38,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 class OwnMembersTest {
 
 	private static final String NO_ACCOUNT =
-			"No BloodLink account uses this email. Ask them to sign up and sign in to BloodLink once.";
+			"No BloodLink account uses this email. Ask them to sign up and sign in to BloodLink first.";
 
 	private static final RequestPostProcessor ADMIN = hospitalAdmin("colombo-admin");
 
@@ -128,7 +128,7 @@ class OwnMembersTest {
 		mvc.perform(addMember(ADMIN, "colombo-admin@example.com", "hospital_staff"))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.detail").value(
-						"You can't change your own role. Ask another admin of your hospital or the platform admin."));
+						"You can't change your own role. Ask another administrator of your hospital or the platform administrator."));
 	}
 
 	@Test
@@ -172,7 +172,7 @@ class OwnMembersTest {
 		mvc.perform(delete("/api/v1/hospitals/mine/members/{userId}", adminId).with(ADMIN))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.detail")
-						.value("You can't remove yourself. Ask another admin of your hospital or the platform admin."));
+						.value("You can't remove yourself. Ask another administrator of your hospital or the platform administrator."));
 		mvc.perform(delete("/api/v1/hospitals/mine/members/{userId}", idOf(hospitalStaff("kandy-staff"))).with(ADMIN))
 				.andExpect(status().isNotFound());
 	}
@@ -184,7 +184,7 @@ class OwnMembersTest {
 
 		mvc.perform(addMember(ADMIN, "new-staff@example.com", "hospital_staff"))
 				.andExpect(status().isForbidden())
-				.andExpect(jsonPath("$.detail").value("Your hospital is deactivated. Contact the platform admin."));
+				.andExpect(jsonPath("$.detail").value("Your hospital is deactivated. Please contact the platform administrator."));
 	}
 
 	@Test
@@ -206,7 +206,7 @@ class OwnMembersTest {
 		mvc.perform(get("/api/v1/hospitals/mine/members").with(hospitalAdmin("new-admin")))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.detail").value(
-						"Your account is not linked to a hospital yet. Ask your hospital admin or the platform admin to link it."));
+						"Your account isn't assigned to a hospital yet. Ask your hospital administrator to add you."));
 	}
 
 	private void signIn(RequestPostProcessor user) throws Exception {
