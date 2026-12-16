@@ -89,12 +89,12 @@ export default function RequestDetailPage() {
               </span>
               <h2 className="mt-5 font-bold">Donor privacy</h2>
               <p className="mt-2 text-sm text-muted">
-                You see a donor’s name and phone number only after they accept. Until then they appear as “Donor 1”,
-                “Donor 2” and so on.
+                A donor’s name and phone number are shown only after they accept. Until then, donors are listed by
+                number.
               </p>
               <p className="mt-4 border-t border-line pt-4 text-sm text-muted">
-                Call accepted donors to arrange a time. When one gives blood, mark them as donated. BloodLink then
-                pauses their matching for 4 months.
+                Contact accepted donors to arrange a time. After a donation, mark the donor as donated. BloodLink
+                then pauses their matching for 4 months.
               </p>
             </Card>
           </div>
@@ -213,8 +213,8 @@ function DonorList(props: { request: BloodRequest; donors: DonorMatch[]; onChang
         </span>
         <h3 className="mt-5 text-lg font-extrabold">No donors matched yet</h3>
         <p className="mx-auto mt-2 max-w-md text-sm text-muted">
-          No one in your district fits this request right now. Donors who join or become available later are matched
-          to it automatically while it is open.
+          There are no eligible donors in your district at the moment. Donors who register or become available are
+          matched automatically while this request is open.
         </p>
       </Card>
     )

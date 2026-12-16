@@ -71,7 +71,7 @@ public class UserService {
 				.toList();
 		if (matches.isEmpty()) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND,
-					"No BloodLink account uses this email. Ask them to sign up and sign in to BloodLink once.");
+					"No BloodLink account uses this email. Ask them to sign up and sign in to BloodLink first.");
 		}
 		if (matches.size() > 1) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "More than one account uses this email.");
@@ -79,7 +79,7 @@ public class UserService {
 		AppUser user = matches.getFirst();
 		if (user.getHospitalId() != null && !user.getHospitalId().equals(hospitalId)) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT,
-					"This account is linked to another hospital. Remove it there first.");
+					"This account belongs to another hospital. It must be removed there first.");
 		}
 		Role oldRole = user.getHospitalRole();
 		if (oldRole != role) {
@@ -107,7 +107,7 @@ public class UserService {
 	public void unlinkFromOwnHospital(UUID userId, AppUser admin) {
 		if (userId.equals(admin.getId())) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT,
-					"You can't remove yourself. Ask another admin of your hospital or the platform admin.");
+					"You can't remove yourself. Ask another administrator of your hospital or the platform administrator.");
 		}
 		leave(memberOf(userId, admin.getHospitalId()));
 	}
@@ -125,7 +125,7 @@ public class UserService {
 		return users.findById(userId)
 				.filter(found -> hospitalId.equals(found.getHospitalId()))
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-						"This account is not linked to this hospital."));
+						"This account doesn't belong to this hospital."));
 	}
 
 	private AppUser findOrCreate(Jwt jwt) {

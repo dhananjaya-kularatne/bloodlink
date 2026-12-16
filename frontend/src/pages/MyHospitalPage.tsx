@@ -20,7 +20,7 @@ export default function MyHospitalPage() {
   return (
     <PageShell>
       <PageHeader
-        eyebrow={isAdmin ? 'Hospital admin' : 'Hospital staff'}
+        eyebrow={isAdmin ? 'Hospital administrator' : 'Hospital staff'}
         title="My hospital"
         text="The hospital your account works for. Blood requests you post are matched with donors in its district."
       />
@@ -28,8 +28,8 @@ export default function MyHospitalPage() {
       {state.status === 'loading' && <LoadingCards label="Loading your hospital" />}
       {state.status === 'error' &&
         (state.error.status === 403 ? (
-          <MessagePanel icon="hospital" title="Not linked to a hospital yet">
-            Ask your hospital admin or the platform admin to link your account to your hospital, then reload this page.
+          <MessagePanel icon="hospital" title="Not assigned to a hospital yet">
+            Ask your hospital administrator to add you, then reload this page.
           </MessagePanel>
         ) : (
           <LoadError error={state.error} onRetry={reload} what="your hospital" />
@@ -40,8 +40,8 @@ export default function MyHospitalPage() {
           <div className="space-y-6">
             {!state.data.active && (
               <Alert tone="warning">
-                Your hospital is deactivated, so its details can't be changed. Contact the platform admin to
-                activate it again.
+                Your hospital is deactivated, so its details can't be changed. Please contact the platform
+                administrator to activate it again.
               </Alert>
             )}
             {saved && !editing && <Alert tone="success">Your hospital's details are saved.</Alert>}
@@ -82,7 +82,7 @@ export default function MyHospitalPage() {
             </span>
             {isAdmin ? (
               <>
-                <h2 className="mt-5 font-bold">Adding staff or admins</h2>
+                <h2 className="mt-5 font-bold">Adding staff and administrators</h2>
                 <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-muted">
                   <li>They sign up for BloodLink and sign in once.</li>
                   <li>Add them here by email and pick Staff or Admin.</li>

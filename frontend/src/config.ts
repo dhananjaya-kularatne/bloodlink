@@ -16,4 +16,7 @@ export const config = {
   apiBaseUrl: required('VITE_API_BASE_URL'),
   // Scopes decide which user attributes the tokens carry.
   scopes: ['openid', 'profile', 'email', 'roles'],
+  // Where hospitals ask to join; each is hidden when left empty.
+  contactEmail: import.meta.env.VITE_CONTACT_EMAIL?.trim() ?? '',
+  contactPhone: import.meta.env.VITE_CONTACT_PHONE?.trim() ?? '',
 }

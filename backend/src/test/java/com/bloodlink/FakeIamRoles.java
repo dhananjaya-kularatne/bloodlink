@@ -69,7 +69,7 @@ public class FakeIamRoles implements IamRoles, IamUsers {
 	private void failIfAsked() {
 		if (failing) {
 			throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-					"Choreo IAM couldn't update the role. Try again in a moment.");
+					"The role couldn't be updated. Please try again in a moment.");
 		}
 	}
 
