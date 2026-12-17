@@ -5,7 +5,7 @@ import { roleLabel } from '../auth/roles.ts'
 import Avatar from '../components/Avatar.tsx'
 import Icon, { type IconName } from '../components/Icon.tsx'
 import { LoadError, PageShell } from '../components/ui.tsx'
-import { personName } from '../labels.ts'
+import { fullName, personName } from '../labels.ts'
 
 interface Feature {
   icon: IconName
@@ -114,7 +114,7 @@ export default function AccountSummary() {
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <section className="rounded-3xl bg-white p-8 shadow-sm ring-1 ring-line">
           <div className="flex items-center gap-4">
-            <Avatar name={displayName} />
+            <Avatar name={fullName(me)} />
             <div>
               <h2 className="font-bold">Your account</h2>
               <p className="text-sm text-muted">Your BloodLink account details</p>

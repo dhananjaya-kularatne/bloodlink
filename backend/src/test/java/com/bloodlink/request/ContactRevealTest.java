@@ -7,16 +7,20 @@ import static com.bloodlink.TestTokens.donor;
 import static com.bloodlink.TestTokens.hospitalAdmin;
 import static com.bloodlink.TestTokens.hospitalStaff;
 import static com.bloodlink.TestTokens.platformAdmin;
+import static com.bloodlink.TestTokens.unnamedDonor;
 import static com.bloodlink.request.BloodRequestTest.create;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
+import java.util.Map;
 
 import com.bloodlink.TestcontainersConfiguration;
 import com.jayway.jsonpath.JsonPath;
@@ -26,6 +30,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -94,6 +99,46 @@ class ContactRevealTest {
 	}
 
 	@Test
+	void anUnnamedDonorsEmailIsNeverShared() throws Exception {
+		saveUnnamedDonor("\"Ruwan\"");
+		// Profiles saved before names were asked for have none.
+		jdbc.update("UPDATE donor_profile SET full_name = NULL");
+		answer(unnamedDonor("ruwan"), "accept");
+
+		String body = matchesAsStaff();
+
+		assertThat(body).doesNotContain("ruwan@example.com");
+		List<Map<String, Object>> accepted = JsonPath.read(body, "$[?(@.status == 'ACCEPTED')]");
+		assertThat(accepted).singleElement().satisfies(match -> {
+			assertThat(match.get("name")).isNull();
+			assertThat(match.get("phone")).isEqualTo("+94773333333");
+		});
+	}
+
+	@Test
+	void anUnnamedDonorIsShownByTheNameOnTheirProfile() throws Exception {
+		saveUnnamedDonor("\"  Ruwan Perera \"");
+		answer(unnamedDonor("ruwan"), "accept");
+
+		mvc.perform(get("/api/v1/requests/{id}/matches", requestId).with(hospitalStaff("staff")))
+				.andExpect(jsonPath("$[?(@.status == 'ACCEPTED')].name").value("Ruwan Perera"));
+		mvc.perform(get("/api/v1/donors/me").with(unnamedDonor("ruwan")))
+				.andExpect(jsonPath("$.fullName").value("Ruwan Perera"));
+	}
+
+	@Test
+	void anUnnamedDonorMustGiveAName() throws Exception {
+		mvc.perform(put("/api/v1/donors/me").with(unnamedDonor("ruwan"))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+						{"bloodGroup": "O_NEG", "district": "COLOMBO", "phone": "0773333333",
+						 "dateOfBirth": "%s", "lastDonationDate": null, "available": true, "fullName": " "}
+						""".formatted(TODAY.minusYears(30))))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors.fullName").value("Enter your name."));
+	}
+
+	@Test
 	void otherEndpointsNeverCarryContactDetails() throws Exception {
 		answer("nimal", "accept");
 
@@ -131,9 +176,24 @@ class ContactRevealTest {
 	}
 
 	private void answer(String donorName, String action) throws Exception {
-		String matchId = JsonPath.read(mvc.perform(get("/api/v1/donors/me/matches").with(donor(donorName)))
+		answer(donor(donorName), action);
+	}
+
+	private void answer(RequestPostProcessor donor, String action) throws Exception {
+		String matchId = JsonPath.read(mvc.perform(get("/api/v1/donors/me/matches").with(donor))
 				.andReturn().getResponse().getContentAsString(), "$[0].id");
-		mvc.perform(post("/api/v1/donors/me/matches/{id}/" + action, matchId).with(donor(donorName)))
+		mvc.perform(post("/api/v1/donors/me/matches/{id}/" + action, matchId).with(donor))
+				.andExpect(status().isOk());
+	}
+
+	// fullName is raw JSON: a quoted string or null.
+	private void saveUnnamedDonor(String fullName) throws Exception {
+		mvc.perform(put("/api/v1/donors/me").with(unnamedDonor("ruwan"))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+						{"bloodGroup": "O_NEG", "district": "COLOMBO", "phone": "0773333333",
+						 "dateOfBirth": "%s", "lastDonationDate": null, "available": true, "fullName": %s}
+						""".formatted(TODAY.minusYears(30), fullName)))
 				.andExpect(status().isOk());
 	}
 

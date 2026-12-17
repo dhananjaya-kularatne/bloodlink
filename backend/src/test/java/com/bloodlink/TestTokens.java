@@ -29,6 +29,12 @@ public final class TestTokens {
 		return user(subject, null);
 	}
 
+	/** A donor whose account has an email but no name. */
+	public static RequestPostProcessor unnamedDonor(String subject) {
+		return jwt().jwt(builder -> builder.subject(subject).claim("email", subject + "@example.com"))
+				.authorities(new RolesClaimConverter());
+	}
+
 	private static RequestPostProcessor user(String subject, String role) {
 		return jwt()
 				.jwt(builder -> {
