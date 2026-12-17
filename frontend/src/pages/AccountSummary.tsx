@@ -4,7 +4,7 @@ import { useResource } from '../api/useResource.ts'
 import { roleLabel } from '../auth/roles.ts'
 import Avatar from '../components/Avatar.tsx'
 import Icon, { type IconName } from '../components/Icon.tsx'
-import { LoadError, PageShell } from '../components/ui.tsx'
+import { LoadError, PageShell, SlowLoadNotice } from '../components/ui.tsx'
 import { personName } from '../labels.ts'
 
 interface Feature {
@@ -40,6 +40,7 @@ function featuresFor(roles: string[]): Feature[] {
 function LoadingState() {
   return (
     <PageShell>
+      <SlowLoadNotice className="mb-8" />
       <div aria-busy="true" aria-label="Loading your account" className="animate-pulse">
         <div className="h-52 rounded-3xl bg-brand-100" />
         <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_2fr]">

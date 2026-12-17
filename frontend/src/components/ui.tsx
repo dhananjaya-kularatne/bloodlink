@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { useThunderID } from '@thunderid/react'
 import type { ApiError } from '../api/client.ts'
 import Icon, { type IconName } from './Icon.tsx'
@@ -80,9 +80,27 @@ export function StatusBadge({ active, on = 'Active', off = 'Deactivated' }: { ac
 
 export function LoadingCards({ label }: { label: string }) {
   return (
-    <div aria-busy="true" aria-label={label} className="mt-8 grid animate-pulse gap-8 lg:grid-cols-[2fr_1fr]">
-      <div className="h-80 rounded-3xl bg-white ring-1 ring-line" />
-      <div className="h-80 rounded-3xl bg-white ring-1 ring-line" />
+    <>
+      <SlowLoadNotice />
+      <div aria-busy="true" aria-label={label} className="mt-8 grid animate-pulse gap-8 lg:grid-cols-[2fr_1fr]">
+        <div className="h-80 rounded-3xl bg-white ring-1 ring-line" />
+        <div className="h-80 rounded-3xl bg-white ring-1 ring-line" />
+      </div>
+    </>
+  )
+}
+
+/** After 3 seconds of loading, explains the wait: the API sleeps when idle and takes a while to wake. */
+export function SlowLoadNotice({ className = 'mt-8' }: { className?: string }) {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 3000)
+    return () => clearTimeout(timer)
+  }, [])
+  if (!slow) return null
+  return (
+    <div role="status" className={className}>
+      <Alert tone="warning">BloodLink is starting up. This can take up to a minute.</Alert>
     </div>
   )
 }
