@@ -8,15 +8,19 @@ import static com.bloodlink.TestTokens.hospitalAdmin;
 import static com.bloodlink.TestTokens.hospitalStaff;
 import static com.bloodlink.TestTokens.platformAdmin;
 import static com.bloodlink.request.BloodRequestTest.create;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 
 import com.bloodlink.TestcontainersConfiguration;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -82,12 +86,28 @@ class DonorMatchesTest {
 
 		mvc.perform(get("/api/v1/donors/me/matches").with(donor("nimal")))
 				.andExpect(jsonPath("$", hasSize(3)))
-				.andExpect(jsonPath("$[0].bloodGroup").value("AB_POS"));
+				.andExpect(jsonPath("$[0].bloodGroup").value("B_POS"));
 		mvc.perform(get("/api/v1/donors/me/matches").with(donor("kamala")))
 				.andExpect(jsonPath("$", hasSize(2)));
 		mvc.perform(get("/api/v1/donors/me/matches").with(donor("far-away")))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$", hasSize(0)));
+	}
+
+	@Test
+	void unansweredThenUrgentThenEarliestComeFirst() throws Exception {
+		mvc.perform(create(hospitalStaff("staff"), "A_POS", 1, "NORMAL", TODAY.plusDays(5), null));
+		mvc.perform(create(hospitalStaff("staff"), "B_POS", 1, "NORMAL", TODAY.plusDays(1), null));
+		mvc.perform(create(hospitalStaff("staff"), "AB_POS", 1, "URGENT", TODAY.plusDays(7), null));
+		mvc.perform(create(hospitalStaff("staff"), "O_POS", 1, "URGENT", TODAY.plusDays(2), null));
+		String closed = JsonPath.read(mvc.perform(create(hospitalStaff("staff"), "A_NEG", 1, "URGENT", TODAY, null))
+				.andReturn().getResponse().getContentAsString(), "$.id");
+		answer("O_POS", "accept");
+		mvc.perform(post("/api/v1/requests/{id}/fulfil", closed).with(hospitalStaff("staff")))
+				.andExpect(status().isOk());
+
+		mvc.perform(get("/api/v1/donors/me/matches").with(donor("nimal")))
+				.andExpect(jsonPath("$[*].bloodGroup").value(contains("AB_POS", "B_POS", "A_POS", "O_POS", "A_NEG")));
 	}
 
 	@Test
@@ -102,6 +122,13 @@ class DonorMatchesTest {
 		mvc.perform(get("/api/v1/donors/me/matches").with(hospitalStaff("staff"))).andExpect(status().isForbidden());
 		mvc.perform(get("/api/v1/donors/me/matches").with(hospitalAdmin("admin"))).andExpect(status().isForbidden());
 		mvc.perform(get("/api/v1/donors/me/matches").with(platformAdmin("pa"))).andExpect(status().isForbidden());
+	}
+
+	private void answer(String bloodGroup, String action) throws Exception {
+		List<String> ids = JsonPath.read(mvc.perform(get("/api/v1/donors/me/matches").with(donor("nimal")))
+				.andReturn().getResponse().getContentAsString(), "$[?(@.bloodGroup == '" + bloodGroup + "')].id");
+		mvc.perform(post("/api/v1/donors/me/matches/{id}/" + action, ids.get(0)).with(donor("nimal")))
+				.andExpect(status().isOk());
 	}
 
 }

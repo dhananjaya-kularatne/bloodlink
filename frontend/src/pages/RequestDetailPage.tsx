@@ -283,7 +283,7 @@ function DonorRow(props: { request: BloodRequest; donor: DonorMatch; number: num
             <Icon name="user" className="size-5" />
           </span>
         )}
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-48">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className={`font-bold ${revealed && !donor.name ? 'text-muted' : ''}`}>{name}</h3>
             {donor.bloodGroup && (

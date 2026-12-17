@@ -10,6 +10,18 @@ export const REQUEST_STATUS_STYLES: Record<RequestStatus, { label: string; class
   EXPIRED: { label: 'Expired', className: 'bg-quiet/10 text-quiet' },
 }
 
+/** The API's order for a hospital's requests: open first, urgent first, then the earliest needed-by date. */
+export function byPriority(a: BloodRequest, b: BloodRequest): number {
+  const open = Number(b.status === 'OPEN') - Number(a.status === 'OPEN')
+  if (open !== 0) return open
+  if (a.status === 'OPEN') {
+    const urgent = Number(b.urgency === 'URGENT') - Number(a.urgency === 'URGENT')
+    if (urgent !== 0) return urgent
+    if (a.neededBy !== b.neededBy) return a.neededBy < b.neededBy ? -1 : 1
+  }
+  return b.createdAt.localeCompare(a.createdAt)
+}
+
 export function matchedText(count: number): string {
   if (count === 0) return 'No eligible donors yet'
   return count === 1 ? '1 donor matched' : `${count} donors matched`

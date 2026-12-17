@@ -6,6 +6,7 @@ import static com.bloodlink.TestTokens.donor;
 import static com.bloodlink.TestTokens.hospitalAdmin;
 import static com.bloodlink.TestTokens.hospitalStaff;
 import static com.bloodlink.TestTokens.platformAdmin;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -95,13 +96,29 @@ class BloodRequestTest {
 	}
 
 	@Test
-	void newestRequestComesFirst() throws Exception {
-		String older = idOf(create(hospitalStaff("colombo-staff"), "A_NEG", 1, "NORMAL", TODAY, null));
-		String newer = idOf(create(hospitalStaff("colombo-staff"), "AB_POS", 1, "NORMAL", TODAY, null));
+	void openUrgentAndEarliestNeededComeFirst() throws Exception {
+		String closed = idOf(create(hospitalStaff("colombo-staff"), "O_NEG", 1, "URGENT", TODAY, null));
+		mvc.perform(post("/api/v1/requests/{id}/fulfil", closed).with(hospitalStaff("colombo-staff")))
+				.andExpect(status().isOk());
+		String normalLater = idOf(create(hospitalStaff("colombo-staff"), "A_NEG", 1, "NORMAL", TODAY.plusDays(5), null));
+		String normalSoon = idOf(create(hospitalStaff("colombo-staff"), "A_POS", 1, "NORMAL", TODAY.plusDays(1), null));
+		String urgent = idOf(create(hospitalStaff("colombo-staff"), "AB_POS", 1, "URGENT", TODAY.plusDays(7), null));
 
 		mvc.perform(get("/api/v1/requests").with(hospitalStaff("colombo-staff")))
-				.andExpect(jsonPath("$[0].id").value(newer))
-				.andExpect(jsonPath("$[1].id").value(older));
+				.andExpect(jsonPath("$[*].id").value(contains(urgent, normalSoon, normalLater, closed)));
+	}
+
+	@Test
+	void closedRequestsAreNewestFirst() throws Exception {
+		String older = idOf(create(hospitalStaff("colombo-staff"), "A_NEG", 1, "NORMAL", TODAY, null));
+		String newer = idOf(create(hospitalStaff("colombo-staff"), "AB_POS", 1, "URGENT", TODAY.plusDays(3), null));
+		for (String id : new String[] { older, newer }) {
+			mvc.perform(post("/api/v1/requests/{id}/fulfil", id).with(hospitalStaff("colombo-staff")))
+					.andExpect(status().isOk());
+		}
+
+		mvc.perform(get("/api/v1/requests").with(hospitalStaff("colombo-staff")))
+				.andExpect(jsonPath("$[*].id").value(contains(newer, older)));
 	}
 
 	@Test
