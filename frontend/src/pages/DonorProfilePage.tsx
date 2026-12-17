@@ -2,6 +2,7 @@ import { type FormEvent, useRef, useState } from 'react'
 import { ApiError, clearFieldError, toApiError, useApi } from '../api/client.ts'
 import type { BloodGroup, DonorProfile } from '../api/types.ts'
 import { useResource } from '../api/useResource.ts'
+import { useProfile } from '../auth/useProfile.ts'
 import donorCheckup from '../assets/illustrations/donor-checkup.svg'
 import BloodGroupPicker from '../components/BloodGroupPicker.tsx'
 import Icon from '../components/Icon.tsx'
@@ -92,6 +93,10 @@ function ProfileForm(props: { profile: DonorProfile | null; available: boolean; 
   const [phone, setPhone] = useState(props.profile ? localPhone(props.profile.phone) : '')
   const [dateOfBirth, setDateOfBirth] = useState(props.profile?.dateOfBirth ?? '')
   const [lastDonationDate, setLastDonationDate] = useState(props.profile?.lastDonationDate ?? '')
+  const [name, setName] = useState(props.profile?.fullName ?? '')
+  // Asked only when the account itself has no name, since hospitals see the name after the donor accepts.
+  const account = useProfile()
+  const askName = Boolean(props.profile?.fullName) || (account !== null && !account.givenName && !account.familyName)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
   const [limits] = useState(() => ({ latestBirth: yearsAgo(16), today: isoDate(new Date()) }))
@@ -113,6 +118,7 @@ function ProfileForm(props: { profile: DonorProfile | null; available: boolean; 
         dateOfBirth: dateOfBirth || null,
         lastDonationDate: lastDonationDate || null,
         available: props.available,
+        fullName: name.trim() || null,
       })
       props.onSaved(saved)
     } catch (caught) {
@@ -132,6 +138,31 @@ function ProfileForm(props: { profile: DonorProfile | null; available: boolean; 
               Fill this in once. You can change any detail later, and switch availability off whenever you need a
               break.
             </p>
+          </div>
+        )}
+
+        {askName && (
+          <div className="mb-6">
+            <Field
+              label="Your name"
+              htmlFor="donor-name"
+              error={fieldError('fullName') && 'Enter your name.'}
+              hint="Your account has no name. A hospital sees this name only after you accept its request."
+            >
+              <input
+                id="donor-name"
+                type="text"
+                autoComplete="name"
+                maxLength={255}
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value)
+                  edited('fullName')
+                }}
+                aria-invalid={Boolean(fieldError('fullName'))}
+                className={inputClass}
+              />
+            </Field>
           </div>
         )}
 

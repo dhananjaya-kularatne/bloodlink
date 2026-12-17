@@ -41,7 +41,7 @@ export default function UserMenu({ profile, onSignOut }: { profile: Profile; onS
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
-        aria-label={`Account menu for ${profile.displayName}`}
+        aria-label={profile.displayName ? `Account menu for ${profile.displayName}` : 'Account menu'}
         onClick={() => setOpen((value) => !value)}
         className={`flex rounded-full ring-4 transition focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand ${
           open ? 'ring-brand-200' : 'ring-transparent hover:ring-brand-100'
@@ -59,7 +59,7 @@ export default function UserMenu({ profile, onSignOut }: { profile: Profile; onS
           <div className="flex items-center gap-3 bg-brand-50 p-4">
             <Avatar name={profile.displayName} size="lg" />
             <div className="min-w-0">
-              <p className="truncate font-bold">{profile.displayName}</p>
+              <p className="truncate font-bold">{profile.displayName || 'Your account'}</p>
               {profile.email && <p className="truncate text-sm text-muted">{profile.email}</p>}
               <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-brand ring-1 ring-brand-200">
                 <Icon name="shieldCheck" className="size-3.5" />

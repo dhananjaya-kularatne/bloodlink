@@ -9,6 +9,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
 /** What a donor fills in on their profile form. */
 record DonorProfileRequest(
@@ -18,5 +19,6 @@ record DonorProfileRequest(
 		String phone,
 		@NotNull @Past LocalDate dateOfBirth,
 		@PastOrPresent LocalDate lastDonationDate,
-		@NotNull Boolean available) {
+		@NotNull Boolean available,
+		@Size(max = 255) String fullName) {
 }
