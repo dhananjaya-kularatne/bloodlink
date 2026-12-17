@@ -149,7 +149,11 @@ function ProfileForm(props: { profile: DonorProfile | null; available: boolean; 
                 label="Your name"
                 htmlFor="donor-name"
                 error={fieldError('fullName') && 'Enter your name.'}
-                hint="Your account has no name. A hospital sees this name only after you accept its request."
+                hint={
+                  props.profile?.fullName
+                    ? 'A hospital sees this name only after you accept its request.'
+                    : 'Your account has no name. A hospital sees this name only after you accept its request.'
+                }
               >
                 <input
                   id="donor-name"
