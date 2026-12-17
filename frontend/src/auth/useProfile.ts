@@ -31,7 +31,9 @@ export function useProfile(): Profile | null {
         const givenName = String(claims.given_name ?? '').trim()
         const familyName = String(claims.family_name ?? '').trim()
         const email = String(claims.email ?? '').trim()
-        const displayName = `${givenName} ${familyName}`.trim() || email
+        // Never the email: with no name, the username is the next best label.
+        const username = String(claims.username ?? claims.preferred_username ?? '').trim()
+        const displayName = `${givenName} ${familyName}`.trim() || username
         const roles = readRoles(claims.roles)
         setProfile({ givenName, familyName, email, displayName, roles })
       })

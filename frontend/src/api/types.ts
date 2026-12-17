@@ -38,6 +38,7 @@ export interface DonorProfile {
   dateOfBirth: string
   lastDonationDate: string | null
   available: boolean
+  fullName: string | null
   updatedAt: string
 }
 
@@ -86,7 +87,7 @@ export interface DonorMatch {
   status: MatchStatus
   respondedAt: string | null
   donatedOn?: string | null
-  name?: string
+  name?: string | null
   phone?: string
   bloodGroup?: BloodGroup
 }

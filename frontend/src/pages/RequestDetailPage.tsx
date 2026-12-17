@@ -222,7 +222,7 @@ function DonorList(props: { request: BloodRequest; donors: DonorMatch[]; onChang
 
   const sorted = [...props.donors].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status))
   // Only anonymous donors get a number, counted in the order they were matched.
-  const anonymous = props.donors.filter((donor) => !donor.name)
+  const anonymous = props.donors.filter((donor) => !isRevealed(donor))
   const pendingLabel = props.request.status === 'OPEN' ? MATCH_STYLES.PENDING.label : NO_ANSWER.label
   const counts = ORDER.map((status) => ({
     label: status === 'PENDING' ? pendingLabel : MATCH_STYLES[status].label,
@@ -258,6 +258,8 @@ function DonorRow(props: { request: BloodRequest; donor: DonorMatch; number: num
   const [error, setError] = useState<ApiError | null>(null)
   const style = matchStyle(donor, props.request)
   const canMarkDonated = donor.status === 'ACCEPTED' && props.request.status !== 'CANCELLED'
+  const revealed = isRevealed(donor)
+  const name = revealed ? donor.name || 'Name not provided' : `Donor ${props.number}`
 
   const markDonated = async () => {
     setSending(true)
@@ -274,8 +276,8 @@ function DonorRow(props: { request: BloodRequest; donor: DonorMatch; number: num
   return (
     <article className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-line">
       <div className="flex flex-wrap items-center gap-4">
-        {donor.name ? (
-          <Avatar name={donor.name} size="md" />
+        {revealed ? (
+          <Avatar name={donor.name ?? ''} size="md" />
         ) : (
           <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-quiet/10 text-quiet">
             <Icon name="user" className="size-5" />
@@ -283,7 +285,7 @@ function DonorRow(props: { request: BloodRequest; donor: DonorMatch; number: num
         )}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-bold">{donor.name ?? `Donor ${props.number}`}</h3>
+            <h3 className={`font-bold ${revealed && !donor.name ? 'text-muted' : ''}`}>{name}</h3>
             {donor.bloodGroup && (
               <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand ring-1 ring-brand-200">
                 {bloodGroupLabel(donor.bloodGroup)}
@@ -321,7 +323,7 @@ function DonorRow(props: { request: BloodRequest; donor: DonorMatch; number: num
 
       {confirming && (
         <div className="mt-4 rounded-2xl bg-brand-50 p-4 ring-1 ring-brand-200">
-          <p className="text-sm font-semibold">Did {donor.name} give blood today?</p>
+          <p className="text-sm font-semibold">Did {donor.name || 'this donor'} give blood today?</p>
           <p className="mt-1 text-sm text-muted">This records today’s donation and pauses their matching for 4 months.</p>
           {error && (
             <div className="mt-3">
@@ -348,4 +350,9 @@ function DonorRow(props: { request: BloodRequest; donor: DonorMatch; number: num
       )}
     </article>
   )
+}
+
+// The API sends a name and phone only once the donor has accepted.
+function isRevealed(donor: DonorMatch): boolean {
+  return donor.status === 'ACCEPTED' || donor.status === 'DONATED'
 }
