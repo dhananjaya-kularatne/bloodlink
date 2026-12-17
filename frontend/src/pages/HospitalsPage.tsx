@@ -92,7 +92,7 @@ export default function HospitalsPage() {
                             <Icon name="hospital" className="size-5" />
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate font-semibold">{hospital.name}</span>
+                            <span className="block font-semibold break-words">{hospital.name}</span>
                             <span className="mt-0.5 flex items-center gap-1 text-sm text-muted">
                               <Icon name="mapPin" className="size-3.5" />
                               {districtLabel(hospital.district)}

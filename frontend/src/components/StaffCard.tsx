@@ -137,20 +137,21 @@ export default function StaffCard(props: {
 
       <form onSubmit={link} noValidate className="mt-6 border-t border-line pt-6">
         <Field label="Add someone by email" htmlFor="member-email" hint={props.hint}>
-          <div className="flex flex-col gap-2 sm:flex-row">
+          {/* The email gets at least 18rem; the role and Add button move to the next line when it can't. */}
+          <div className="flex flex-wrap gap-2">
             <input
               id="member-email"
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="name@hospital.lk"
-              className={inputClass}
+              className={`${inputClass} min-w-0 flex-[1_1_18rem]`}
             />
             <select
               aria-label="Role"
               value={role}
               onChange={(event) => setRole(event.target.value as HospitalRole)}
-              className={`${inputClass} sm:w-32`}
+              className={`${inputClass} min-w-0 flex-1 sm:w-32 sm:flex-none`}
             >
               <option value="hospital_staff">Staff</option>
               <option value="hospital_admin">Admin</option>
