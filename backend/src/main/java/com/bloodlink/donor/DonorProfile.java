@@ -38,6 +38,9 @@ public class DonorProfile {
 	@Column(nullable = false)
 	private String phone;
 
+	// Shown to hospitals only when the account has no name in Choreo IAM.
+	private String fullName;
+
 	@Column(nullable = false)
 	private LocalDate dateOfBirth;
 
@@ -64,6 +67,7 @@ public class DonorProfile {
 		this.bloodGroup = request.bloodGroup();
 		this.district = request.district();
 		this.phone = phone;
+		this.fullName = request.fullName() == null || request.fullName().isBlank() ? null : request.fullName().strip();
 		this.dateOfBirth = request.dateOfBirth();
 		this.lastDonationDate = request.lastDonationDate();
 		this.available = request.available();
@@ -103,6 +107,10 @@ public class DonorProfile {
 
 	public String getPhone() {
 		return phone;
+	}
+
+	public String getFullName() {
+		return fullName;
 	}
 
 	public LocalDate getDateOfBirth() {

@@ -2,7 +2,7 @@ import { type FormEvent, useState } from 'react'
 import { toApiError, useApi } from '../api/client.ts'
 import type { Member } from '../api/types.ts'
 import { useResource } from '../api/useResource.ts'
-import { personName } from '../labels.ts'
+import { fullName, personName } from '../labels.ts'
 import Avatar from './Avatar.tsx'
 import Icon from './Icon.tsx'
 import { buttonClass, inputClass } from './styles.ts'
@@ -41,7 +41,7 @@ export default function StaffCard(props: {
       const member = await post<Member>(props.path, { email: email.trim(), role })
       setData([...members.filter((m) => m.id !== member.id), member])
       setNotice(
-        `${personName(member)} is now ${role === 'hospital_admin' ? 'an admin' : 'staff'} here. It takes effect the next time they sign in.`,
+        `${fullName(member) || member.email} is now ${role === 'hospital_admin' ? 'an admin' : 'staff'} here. It takes effect the next time they sign in.`,
       )
       setEmail('')
     } catch (caught) {
@@ -59,7 +59,7 @@ export default function StaffCard(props: {
     try {
       await remove(`${props.path}/${member.id}`)
       setData(members.filter((m) => m.id !== member.id))
-      setNotice(`${personName(member)} was removed from this hospital.`)
+      setNotice(`${fullName(member) || member.email} was removed from this hospital.`)
     } catch (caught) {
       setError(toApiError(caught).message)
     }
@@ -90,7 +90,7 @@ export default function StaffCard(props: {
           <ul className="mt-4 divide-y divide-line">
             {members.map((member) => (
               <li key={member.id} className="flex flex-wrap items-center gap-3 py-3">
-                <Avatar name={personName(member)} />
+                <Avatar name={fullName(member)} />
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-2 text-sm font-semibold">
                     <span className="truncate">{personName(member)}</span>
@@ -124,7 +124,7 @@ export default function StaffCard(props: {
                     <button
                       type="button"
                       onClick={() => setConfirming(member.id)}
-                      aria-label={`Remove ${personName(member)} from this hospital`}
+                      aria-label={`Remove ${fullName(member) || member.email} from this hospital`}
                       className="rounded-lg p-2 text-muted transition hover:bg-brand-50 hover:text-brand"
                     >
                       <Icon name="trash" className="size-4" />
@@ -137,20 +137,21 @@ export default function StaffCard(props: {
 
       <form onSubmit={link} noValidate className="mt-6 border-t border-line pt-6">
         <Field label="Add someone by email" htmlFor="member-email" hint={props.hint}>
-          <div className="flex flex-col gap-2 sm:flex-row">
+          {/* The email gets at least 18rem; the role and Add button move to the next line when it can't. */}
+          <div className="flex flex-wrap gap-2">
             <input
               id="member-email"
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="name@hospital.lk"
-              className={inputClass}
+              className={`${inputClass} min-w-0 flex-[1_1_18rem]`}
             />
             <select
               aria-label="Role"
               value={role}
               onChange={(event) => setRole(event.target.value as HospitalRole)}
-              className={`${inputClass} sm:w-32`}
+              className={`${inputClass} min-w-0 flex-1 sm:w-32 sm:flex-none`}
             >
               <option value="hospital_staff">Staff</option>
               <option value="hospital_admin">Admin</option>

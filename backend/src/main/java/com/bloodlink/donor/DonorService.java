@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
 import com.bloodlink.matching.DonorMatcher;
@@ -13,8 +14,10 @@ import com.bloodlink.user.AppUser;
 import com.bloodlink.user.HospitalRoleChanged;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.ErrorResponseException;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -49,6 +52,7 @@ public class DonorService {
 	@Transactional
 	public DonorProfile save(AppUser user, DonorProfileRequest request) {
 		checkDates(request);
+		checkName(user, request);
 		DonorProfile profile = profiles.findByUserId(user.getId())
 				.orElseGet(() -> new DonorProfile(user.getId(), now()));
 		if (profile.getId() != null) {
@@ -90,6 +94,17 @@ public class DonorService {
 						+ ". Your last donation date can't be earlier than that.");
 			}
 		});
+	}
+
+	// Hospitals see the donor's name after they accept, and the email is never shared instead.
+	private static void checkName(AppUser user, DonorProfileRequest request) {
+		boolean accountHasName = user.getGivenName() != null || user.getFamilyName() != null;
+		if (!accountHasName && (request.fullName() == null || request.fullName().isBlank())) {
+			ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
+					"Some fields are missing or invalid.");
+			problem.setProperty("errors", Map.of("fullName", "Enter your name."));
+			throw new ErrorResponseException(HttpStatus.BAD_REQUEST, problem, null);
+		}
 	}
 
 	// Matching applies the 18 to 60 rule; this only catches impossible dates.

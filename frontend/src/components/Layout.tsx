@@ -12,13 +12,29 @@ function ScrollToTop() {
       window.scrollTo({ top: 0, behavior: 'instant' })
       return
     }
-    // Wait a frame so the page has rendered the section.
-    const frame = requestAnimationFrame(() => {
-      const target = document.getElementById(decodeURIComponent(hash.slice(1)))
+    // On first load the section appears only after sign-in has been checked, so keep looking for up to 5 seconds.
+    const id = decodeURIComponent(hash.slice(1))
+    const started = Date.now()
+    let frame = 0
+    let cancelled = false
+    const find = () => {
+      const target = document.getElementById(id)
+      if (!target) {
+        if (Date.now() - started < 5000) frame = requestAnimationFrame(find)
+        return
+      }
       if (target instanceof HTMLDetailsElement) target.open = true
-      target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    })
-    return () => cancelAnimationFrame(frame)
+      // Fonts and pictures still loading would push the section down after the scroll.
+      const images = [...document.images].map((image) => image.decode().catch(() => {}))
+      Promise.all([document.fonts.ready, ...images]).then(() => {
+        if (!cancelled) target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+    }
+    frame = requestAnimationFrame(find)
+    return () => {
+      cancelled = true
+      cancelAnimationFrame(frame)
+    }
   }, [pathname, hash])
   return null
 }
