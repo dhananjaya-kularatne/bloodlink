@@ -6,13 +6,14 @@ export type ResourceState<T> =
   | { status: 'ready'; data: T }
   | { status: 'error'; error: ApiError }
 
-/** Loads one API resource, with a way to reload it or replace it after a change. */
-export function useResource<T>(path: string) {
+/** Loads one API resource, with a way to reload it or replace it after a change. A null path loads nothing. */
+export function useResource<T>(path: string | null) {
   const { get } = useApi()
   const [state, setState] = useState<ResourceState<T>>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
+    if (path === null) return
     let cancelled = false
     get<T>(path)
       .then((data) => !cancelled && setState({ status: 'ready', data }))

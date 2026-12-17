@@ -1,7 +1,7 @@
 // Tailwind class lists shared by forms and buttons on the signed-in pages.
 
 export const inputClass =
-  'w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-[15px] text-ink shadow-xs transition placeholder:text-muted/60 focus:border-brand focus:ring-4 focus:ring-brand-100 focus:outline-none aria-[invalid=true]:border-error'
+  'w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-[15px] text-ink shadow-xs transition placeholder:text-muted/60 focus:border-brand focus:ring-4 focus:ring-brand-100 focus:outline-none disabled:opacity-60 aria-[invalid=true]:border-error'
 
 const BUTTON_STYLES = {
   primary: 'bg-brand text-white shadow-sm shadow-brand/30 hover:bg-brand-dark',
