@@ -1,11 +1,11 @@
 import { Link } from 'react-router'
-import type { Me } from '../api/types.ts'
+import type { DonorProfile, Me } from '../api/types.ts'
 import { useResource } from '../api/useResource.ts'
-import { roleLabel } from '../auth/roles.ts'
+import { isDonor, roleLabel } from '../auth/roles.ts'
 import Avatar from '../components/Avatar.tsx'
 import Icon, { type IconName } from '../components/Icon.tsx'
 import { LoadError, PageShell, SlowLoadNotice } from '../components/ui.tsx'
-import { fullName, personName } from '../labels.ts'
+import { fullName } from '../labels.ts'
 
 interface Feature {
   icon: IconName
@@ -73,6 +73,11 @@ function FeatureCard({ feature }: { feature: Feature }) {
 
 export default function AccountSummary() {
   const { state, reload } = useResource<Me>('/me')
+  // A donor whose account has no name gave one on their donor profile.
+  const account = state.status === 'ready' ? state.data : null
+  const needsProfileName = account !== null && isDonor(account.roles) && !fullName(account)
+  const donor = useResource<DonorProfile>(needsProfileName ? '/donors/me' : null)
+  const profileName = donor.state.status === 'ready' ? (donor.state.data.fullName ?? '') : ''
 
   if (state.status === 'loading') return <LoadingState />
   if (state.status === 'error') {
@@ -85,7 +90,9 @@ export default function AccountSummary() {
 
   const me = state.data
   const features = featuresFor(me.roles)
-  const displayName = personName(me)
+  const name = fullName(me) || profileName
+  const displayName = name || 'Name not provided'
+  const firstName = me.givenName || profileName.split(' ')[0]
   const details = [
     { label: 'Name', value: displayName },
     { label: 'Username', value: me.username || 'Not available yet' },
@@ -104,7 +111,7 @@ export default function AccountSummary() {
             {roleLabel(me.roles)}
           </span>
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">
-            Welcome back{me.givenName ? `, ${me.givenName}` : ''}
+            Welcome back{firstName ? `, ${firstName}` : ''}
           </h1>
           <p className="mt-3 max-w-xl text-brand-100">
             Choose where you would like to start.
@@ -115,7 +122,7 @@ export default function AccountSummary() {
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <section className="rounded-3xl bg-white p-8 shadow-sm ring-1 ring-line">
           <div className="flex items-center gap-4">
-            <Avatar name={fullName(me)} />
+            <Avatar name={name} />
             <div>
               <h2 className="font-bold">Your account</h2>
               <p className="text-sm text-muted">Your BloodLink account details</p>
