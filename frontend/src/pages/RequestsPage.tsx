@@ -206,116 +206,119 @@ function NewRequestForm(props: { onCancel: () => void; onPosted: (request: Blood
   return (
     <Card>
       <form ref={formRef} onSubmit={submit} noValidate>
-        <h2 className="text-lg font-bold">New blood request</h2>
-        <p className="mt-1 text-sm text-muted">Matching donors are found as soon as you post it.</p>
+        {/* Locked while saving, so the reply's errors always match what was sent. */}
+        <fieldset disabled={saving} className="min-w-0">
+          <h2 className="text-lg font-bold">New blood request</h2>
+          <p className="mt-1 text-sm text-muted">Matching donors are found as soon as you post it.</p>
 
-        <div className="mt-6">
-          <BloodGroupPicker
-            label="Blood group needed"
-            value={bloodGroup}
-            onChange={(value) => {
-              setBloodGroup(value)
-              edited('bloodGroup')
-            }}
-            error={fieldError('bloodGroup') && 'Choose the blood group you need.'}
-            hint="The patient’s group. Donors of every compatible group are matched."
-          />
-        </div>
-
-        <div className="mt-6 grid gap-5 sm:grid-cols-2">
-          <Field label="Units needed" htmlFor="request-units" error={fieldError('unitsNeeded') && 'Enter between 1 and 20 units.'}>
-            <input
-              id="request-units"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={20}
-              value={units}
-              onChange={(event) => {
-                setUnits(event.target.value)
-                edited('unitsNeeded')
+          <div className="mt-6">
+            <BloodGroupPicker
+              label="Blood group needed"
+              value={bloodGroup}
+              onChange={(value) => {
+                setBloodGroup(value)
+                edited('bloodGroup')
               }}
-              aria-invalid={Boolean(fieldError('unitsNeeded'))}
-              className={inputClass}
+              error={fieldError('bloodGroup') && 'Choose the blood group you need.'}
+              hint="The patient’s group. Donors of every compatible group are matched."
             />
-          </Field>
-          <Field label="Needed by" htmlFor="request-needed-by" error={fieldError('neededBy') && 'Choose the date you need it by.'}>
-            <input
-              id="request-needed-by"
-              type="date"
-              min={today}
-              value={neededBy}
-              onChange={(event) => {
-                setNeededBy(event.target.value)
-                edited('neededBy')
-              }}
-              aria-invalid={Boolean(fieldError('neededBy'))}
-              className={inputClass}
-            />
-          </Field>
-        </div>
+          </div>
 
-        <fieldset className="mt-6">
-          <legend className="text-sm font-semibold">Urgency</legend>
-          <div role="radiogroup" className="mt-2 grid grid-cols-2 gap-2 sm:max-w-sm">
-            {(['NORMAL', 'URGENT'] as const).map((value) => {
-              const checked = urgency === value
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={checked}
-                  onClick={() => setUrgency(value)}
-                  className={`rounded-xl py-2.5 text-sm font-bold ring-1 transition ${
-                    checked
-                      ? value === 'URGENT'
-                        ? 'bg-urgent text-white ring-urgent'
-                        : 'bg-ink text-white ring-ink'
-                      : 'bg-white text-ink ring-line hover:bg-brand-50 hover:ring-brand-200'
-                  }`}
-                >
-                  {value === 'URGENT' ? 'Urgent' : 'Normal'}
-                </button>
-              )
-            })}
+          <div className="mt-6 grid gap-5 sm:grid-cols-2">
+            <Field label="Units needed" htmlFor="request-units" error={fieldError('unitsNeeded') && 'Enter between 1 and 20 units.'}>
+              <input
+                id="request-units"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={20}
+                value={units}
+                onChange={(event) => {
+                  setUnits(event.target.value)
+                  edited('unitsNeeded')
+                }}
+                aria-invalid={Boolean(fieldError('unitsNeeded'))}
+                className={inputClass}
+              />
+            </Field>
+            <Field label="Needed by" htmlFor="request-needed-by" error={fieldError('neededBy') && 'Choose the date you need it by.'}>
+              <input
+                id="request-needed-by"
+                type="date"
+                min={today}
+                value={neededBy}
+                onChange={(event) => {
+                  setNeededBy(event.target.value)
+                  edited('neededBy')
+                }}
+                aria-invalid={Boolean(fieldError('neededBy'))}
+                className={inputClass}
+              />
+            </Field>
+          </div>
+
+          <fieldset className="mt-6">
+            <legend className="text-sm font-semibold">Urgency</legend>
+            <div role="radiogroup" className="mt-2 grid grid-cols-2 gap-2 sm:max-w-sm">
+              {(['NORMAL', 'URGENT'] as const).map((value) => {
+                const checked = urgency === value
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={checked}
+                    onClick={() => setUrgency(value)}
+                    className={`rounded-xl py-2.5 text-sm font-bold ring-1 transition disabled:opacity-60 ${
+                      checked
+                        ? value === 'URGENT'
+                          ? 'bg-urgent text-white ring-urgent'
+                          : 'bg-ink text-white ring-ink'
+                        : 'bg-white text-ink ring-line hover:bg-brand-50 hover:ring-brand-200'
+                    }`}
+                  >
+                    {value === 'URGENT' ? 'Urgent' : 'Normal'}
+                  </button>
+                )
+              })}
+            </div>
+          </fieldset>
+
+          <div className="mt-6">
+            <Field
+              label="Notes (optional)"
+              htmlFor="request-notes"
+              error={fieldError('notes') && 'Keep notes under 500 characters.'}
+              hint="Seen only by your hospital. Don’t include patient names."
+            >
+              <textarea
+                id="request-notes"
+                rows={3}
+                maxLength={500}
+                value={notes}
+                onChange={(event) => {
+                  setNotes(event.target.value)
+                  edited('notes')
+                }}
+                className={inputClass}
+              />
+            </Field>
+          </div>
+
+          {error && Object.keys(error.fieldErrors).length === 0 && (
+            <div className="mt-6">
+              <Alert tone="error">{error.message}</Alert>
+            </div>
+          )}
+          <div className="mt-6 flex justify-end gap-3">
+            <button type="button" onClick={props.onCancel} className={buttonClass('secondary')}>
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className={buttonClass()}>
+              {saving ? 'Posting…' : 'Post request'}
+            </button>
           </div>
         </fieldset>
-
-        <div className="mt-6">
-          <Field
-            label="Notes (optional)"
-            htmlFor="request-notes"
-            error={fieldError('notes') && 'Keep notes under 500 characters.'}
-            hint="Seen only by your hospital. Don’t include patient names."
-          >
-            <textarea
-              id="request-notes"
-              rows={3}
-              maxLength={500}
-              value={notes}
-              onChange={(event) => {
-                setNotes(event.target.value)
-                edited('notes')
-              }}
-              className={inputClass}
-            />
-          </Field>
-        </div>
-
-        {error && Object.keys(error.fieldErrors).length === 0 && (
-          <div className="mt-6">
-            <Alert tone="error">{error.message}</Alert>
-          </div>
-        )}
-        <div className="mt-6 flex justify-end gap-3">
-          <button type="button" onClick={props.onCancel} className={buttonClass('secondary')}>
-            Cancel
-          </button>
-          <button type="submit" disabled={saving} className={buttonClass()}>
-            {saving ? 'Posting…' : 'Post request'}
-          </button>
-        </div>
       </form>
     </Card>
   )

@@ -131,137 +131,140 @@ function ProfileForm(props: { profile: DonorProfile | null; available: boolean; 
   return (
     <Card>
       <form ref={formRef} onSubmit={submit} noValidate>
-        {!props.profile && (
-          <div className="mb-8 flex items-center gap-6 rounded-2xl bg-brand-50 p-5">
-            <img src={donorCheckup} alt="" className="hidden h-24 w-auto sm:block" />
-            <p className="text-sm text-ink/80">
-              Fill this in once. You can change any detail later, and switch availability off whenever you need a
-              break.
-            </p>
-          </div>
-        )}
+        {/* Locked while saving, so the reply's errors always match what was sent. */}
+        <fieldset disabled={saving} className="min-w-0">
+          {!props.profile && (
+            <div className="mb-8 flex items-center gap-6 rounded-2xl bg-brand-50 p-5">
+              <img src={donorCheckup} alt="" className="hidden h-24 w-auto sm:block" />
+              <p className="text-sm text-ink/80">
+                Fill this in once. You can change any detail later, and switch availability off whenever you need a
+                break.
+              </p>
+            </div>
+          )}
 
-        {askName && (
-          <div className="mb-6">
+          {askName && (
+            <div className="mb-6">
+              <Field
+                label="Your name"
+                htmlFor="donor-name"
+                error={fieldError('fullName') && 'Enter your name.'}
+                hint="Your account has no name. A hospital sees this name only after you accept its request."
+              >
+                <input
+                  id="donor-name"
+                  type="text"
+                  autoComplete="name"
+                  maxLength={255}
+                  value={name}
+                  onChange={(event) => {
+                    setName(event.target.value)
+                    edited('fullName')
+                  }}
+                  aria-invalid={Boolean(fieldError('fullName'))}
+                  className={inputClass}
+                />
+              </Field>
+            </div>
+          )}
+
+          <BloodGroupPicker
+            label="Blood group"
+            value={bloodGroup}
+            onChange={(value) => {
+              setBloodGroup(value)
+              edited('bloodGroup')
+            }}
+            error={fieldError('bloodGroup') && 'Choose your blood group.'}
+            hint="It is on your donor card or a past blood test."
+          />
+
+          <div className="mt-6 grid gap-5 sm:grid-cols-2">
+            <Field label="District" htmlFor="donor-district" error={fieldError('district') && 'Choose your district.'} hint="Where you live or work, so nearby hospitals can reach you.">
+              <select
+                id="donor-district"
+                value={district}
+                onChange={(event) => {
+                  setDistrict(event.target.value)
+                  edited('district')
+                }}
+                aria-invalid={Boolean(fieldError('district'))}
+                className={inputClass}
+              >
+                <option value="">Choose a district</option>
+                {DISTRICTS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
             <Field
-              label="Your name"
-              htmlFor="donor-name"
-              error={fieldError('fullName') && 'Enter your name.'}
-              hint="Your account has no name. A hospital sees this name only after you accept its request."
+              label="Mobile number"
+              htmlFor="donor-phone"
+              error={fieldError('phone') && (phone.trim() ? fieldError('phone') : 'Enter your mobile number.')}
+              hint="A Sri Lankan mobile number, for example 077 123 4567.">
+              <input
+                id="donor-phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                value={phone}
+                onChange={(event) => {
+                  setPhone(event.target.value)
+                  edited('phone')
+                }}
+                placeholder="077 123 4567"
+                aria-invalid={Boolean(fieldError('phone'))}
+                className={inputClass}
+              />
+            </Field>
+            <Field label="Date of birth" htmlFor="donor-dob" error={fieldError('dateOfBirth') && 'Enter your date of birth.'}>
+              <input
+                id="donor-dob"
+                type="date"
+                value={dateOfBirth}
+                max={limits.latestBirth}
+                onChange={(event) => {
+                  setDateOfBirth(event.target.value)
+                  edited('dateOfBirth')
+                }}
+                aria-invalid={Boolean(fieldError('dateOfBirth'))}
+                className={inputClass}
+              />
+            </Field>
+            <Field
+              label="Last donation (optional)"
+              htmlFor="donor-last"
+              error={fieldError('lastDonationDate') && 'This date can’t be in the future.'}
+              hint="Leave empty if you have never donated."
             >
               <input
-                id="donor-name"
-                type="text"
-                autoComplete="name"
-                maxLength={255}
-                value={name}
+                id="donor-last"
+                type="date"
+                value={lastDonationDate}
+                max={limits.today}
                 onChange={(event) => {
-                  setName(event.target.value)
-                  edited('fullName')
+                  setLastDonationDate(event.target.value)
+                  edited('lastDonationDate')
                 }}
-                aria-invalid={Boolean(fieldError('fullName'))}
+                aria-invalid={Boolean(fieldError('lastDonationDate'))}
                 className={inputClass}
               />
             </Field>
           </div>
-        )}
 
-        <BloodGroupPicker
-          label="Blood group"
-          value={bloodGroup}
-          onChange={(value) => {
-            setBloodGroup(value)
-            edited('bloodGroup')
-          }}
-          error={fieldError('bloodGroup') && 'Choose your blood group.'}
-          hint="It is on your donor card or a past blood test."
-        />
-
-        <div className="mt-6 grid gap-5 sm:grid-cols-2">
-          <Field label="District" htmlFor="donor-district" error={fieldError('district') && 'Choose your district.'} hint="Where you live or work, so nearby hospitals can reach you.">
-            <select
-              id="donor-district"
-              value={district}
-              onChange={(event) => {
-                setDistrict(event.target.value)
-                edited('district')
-              }}
-              aria-invalid={Boolean(fieldError('district'))}
-              className={inputClass}
-            >
-              <option value="">Choose a district</option>
-              {DISTRICTS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field
-            label="Mobile number"
-            htmlFor="donor-phone"
-            error={fieldError('phone') && (phone.trim() ? fieldError('phone') : 'Enter your mobile number.')}
-            hint="A Sri Lankan mobile number, for example 077 123 4567.">
-            <input
-              id="donor-phone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              value={phone}
-              onChange={(event) => {
-                setPhone(event.target.value)
-                edited('phone')
-              }}
-              placeholder="077 123 4567"
-              aria-invalid={Boolean(fieldError('phone'))}
-              className={inputClass}
-            />
-          </Field>
-          <Field label="Date of birth" htmlFor="donor-dob" error={fieldError('dateOfBirth') && 'Enter your date of birth.'}>
-            <input
-              id="donor-dob"
-              type="date"
-              value={dateOfBirth}
-              max={limits.latestBirth}
-              onChange={(event) => {
-                setDateOfBirth(event.target.value)
-                edited('dateOfBirth')
-              }}
-              aria-invalid={Boolean(fieldError('dateOfBirth'))}
-              className={inputClass}
-            />
-          </Field>
-          <Field
-            label="Last donation (optional)"
-            htmlFor="donor-last"
-            error={fieldError('lastDonationDate') && 'This date can’t be in the future.'}
-            hint="Leave empty if you have never donated."
-          >
-            <input
-              id="donor-last"
-              type="date"
-              value={lastDonationDate}
-              max={limits.today}
-              onChange={(event) => {
-                setLastDonationDate(event.target.value)
-                edited('lastDonationDate')
-              }}
-              aria-invalid={Boolean(fieldError('lastDonationDate'))}
-              className={inputClass}
-            />
-          </Field>
-        </div>
-
-        {error && Object.keys(error.fieldErrors).length === 0 && (
-          <div className="mt-8">
-            <Alert tone="error">{error.message}</Alert>
+          {error && Object.keys(error.fieldErrors).length === 0 && (
+            <div className="mt-8">
+              <Alert tone="error">{error.message}</Alert>
+            </div>
+          )}
+          <div className="mt-8 flex justify-end border-t border-line pt-6">
+            <button type="submit" disabled={saving} className={buttonClass()}>
+              {saving ? 'Saving…' : props.profile ? 'Save changes' : 'Create profile'}
+            </button>
           </div>
-        )}
-        <div className="mt-8 flex justify-end border-t border-line pt-6">
-          <button type="submit" disabled={saving} className={buttonClass()}>
-            {saving ? 'Saving…' : props.profile ? 'Save changes' : 'Create profile'}
-          </button>
-        </div>
+        </fieldset>
       </form>
     </Card>
   )

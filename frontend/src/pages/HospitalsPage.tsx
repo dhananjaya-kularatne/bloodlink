@@ -160,56 +160,59 @@ function AddHospitalForm({ onCancel, onAdded }: { onCancel: () => void; onAdded:
   return (
     <Card className="mt-8">
       <form ref={formRef} onSubmit={submit} noValidate className="scroll-mt-36">
-        <h2 className="text-lg font-bold">Add a hospital</h2>
-        <p className="mt-1 text-sm text-muted">New hospitals start active. Donors are matched within the same district.</p>
-        {error && Object.keys(error.fieldErrors).length === 0 && (
-          <div className="mt-5">
-            <Alert tone="error">{error.message}</Alert>
+        {/* Locked while saving, so the reply's errors always match what was sent. */}
+        <fieldset disabled={saving} className="min-w-0">
+          <h2 className="text-lg font-bold">Add a hospital</h2>
+          <p className="mt-1 text-sm text-muted">New hospitals start active. Donors are matched within the same district.</p>
+          {error && Object.keys(error.fieldErrors).length === 0 && (
+            <div className="mt-5">
+              <Alert tone="error">{error.message}</Alert>
+            </div>
+          )}
+          <div className="mt-6 grid gap-5 sm:grid-cols-2">
+            <Field label="Hospital name" htmlFor="hospital-name" error={error?.fieldErrors.name && 'Enter the hospital name.'}>
+              <input
+                id="hospital-name"
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value)
+                  setError((current) => clearFieldError(current, 'name'))
+                }}
+                maxLength={200}
+                placeholder="e.g. Colombo North Teaching Hospital"
+                aria-invalid={Boolean(error?.fieldErrors.name)}
+                className={inputClass}
+              />
+            </Field>
+            <Field label="District" htmlFor="hospital-district" error={error?.fieldErrors.district && 'Choose a district.'}>
+              <select
+                id="hospital-district"
+                value={district}
+                onChange={(event) => {
+                  setDistrict(event.target.value)
+                  setError((current) => clearFieldError(current, 'district'))
+                }}
+                aria-invalid={Boolean(error?.fieldErrors.district)}
+                className={inputClass}
+              >
+                <option value="">Choose a district</option>
+                {DISTRICTS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
           </div>
-        )}
-        <div className="mt-6 grid gap-5 sm:grid-cols-2">
-          <Field label="Hospital name" htmlFor="hospital-name" error={error?.fieldErrors.name && 'Enter the hospital name.'}>
-            <input
-              id="hospital-name"
-              value={name}
-              onChange={(event) => {
-                setName(event.target.value)
-                setError((current) => clearFieldError(current, 'name'))
-              }}
-              maxLength={200}
-              placeholder="e.g. Colombo North Teaching Hospital"
-              aria-invalid={Boolean(error?.fieldErrors.name)}
-              className={inputClass}
-            />
-          </Field>
-          <Field label="District" htmlFor="hospital-district" error={error?.fieldErrors.district && 'Choose a district.'}>
-            <select
-              id="hospital-district"
-              value={district}
-              onChange={(event) => {
-                setDistrict(event.target.value)
-                setError((current) => clearFieldError(current, 'district'))
-              }}
-              aria-invalid={Boolean(error?.fieldErrors.district)}
-              className={inputClass}
-            >
-              <option value="">Choose a district</option>
-              {DISTRICTS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </div>
-        <div className="mt-6 flex justify-end gap-3">
-          <button type="button" onClick={onCancel} className={buttonClass('secondary')}>
-            Cancel
-          </button>
-          <button type="submit" disabled={saving} className={buttonClass()}>
-            {saving ? 'Adding…' : 'Add hospital'}
-          </button>
-        </div>
+          <div className="mt-6 flex justify-end gap-3">
+            <button type="button" onClick={onCancel} className={buttonClass('secondary')}>
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className={buttonClass()}>
+              {saving ? 'Adding…' : 'Add hospital'}
+            </button>
+          </div>
+        </fieldset>
       </form>
     </Card>
   )

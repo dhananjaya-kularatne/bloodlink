@@ -22,7 +22,7 @@ export default function BloodGroupPicker(props: {
               role="radio"
               aria-checked={checked}
               onClick={() => props.onChange(group.value)}
-              className={`rounded-xl py-3 text-lg font-extrabold ring-1 transition ${
+              className={`rounded-xl py-3 text-lg font-extrabold ring-1 transition disabled:opacity-60 ${
                 checked
                   ? 'bg-brand text-white shadow-sm shadow-brand/30 ring-brand'
                   : 'bg-white text-ink ring-line hover:bg-brand-50 hover:ring-brand-200'
