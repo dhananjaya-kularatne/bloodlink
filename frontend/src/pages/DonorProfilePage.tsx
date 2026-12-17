@@ -32,6 +32,8 @@ export default function DonorProfilePage() {
   // A 404 just means the donor has not created a profile yet.
   const isNew = state.status === 'error' && state.error.status === 404
   const profile = state.status === 'ready' ? state.data : null
+  const available = profile?.available ?? draftAvailable
+  const waitingUntil = waitEnd(profile)
 
   return (
     <PageShell>
@@ -60,11 +62,12 @@ export default function DonorProfilePage() {
           <div className="space-y-6 lg:sticky lg:top-28">
             <AvailabilityCard
               profile={profile}
+              waitingUntil={waitingUntil}
               draftAvailable={draftAvailable}
               onDraftChange={setDraftAvailable}
               onChanged={setData}
             />
-            <EligibilityCard profile={profile} />
+            <EligibilityCard profile={profile} available={available} waitingUntil={waitingUntil} />
             <Card>
               <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-100 text-brand">
                 <Icon name="lock" className="size-6" />
@@ -233,8 +236,16 @@ function ProfileForm(props: { profile: DonorProfile | null; available: boolean; 
   )
 }
 
+// The day a donor still in the 4-month wait can be matched again; null once the wait is over.
+function waitEnd(profile: DonorProfile | null): Date | null {
+  if (!profile?.lastDonationDate) return null
+  const next = nextDonationDate(profile.lastDonationDate)
+  return next > new Date() ? next : null
+}
+
 function AvailabilityCard(props: {
   profile: DonorProfile | null
+  waitingUntil: Date | null
   draftAvailable: boolean
   onDraftChange: (available: boolean) => void
   onChanged: (profile: DonorProfile) => void
@@ -268,9 +279,11 @@ function AvailabilityCard(props: {
             Available to donate
           </h2>
           <p className="mt-1 text-sm text-muted">
-            {available
-              ? 'You will be matched with requests near you.'
-              : 'You won’t be matched with any requests until you switch this on.'}
+            {!available
+              ? 'You won’t be matched with any requests until you switch this on.'
+              : props.waitingUntil
+                ? `You will be matched with requests near you again from ${formatDate(props.waitingUntil)}.`
+                : 'You will be matched with requests near you.'}
           </p>
         </div>
         <button
@@ -300,9 +313,8 @@ function AvailabilityCard(props: {
 }
 
 /** Shows the matching rules that apply to this donor, worked out from their saved dates. */
-function EligibilityCard({ profile }: { profile: DonorProfile | null }) {
+function EligibilityCard({ profile, available, waitingUntil }: { profile: DonorProfile | null; available: boolean; waitingUntil: Date | null }) {
   const [today] = useState(() => new Date())
-  const nextDonation = profile?.lastDonationDate ? nextDonationDate(profile.lastDonationDate) : null
   let age: number | null = null
   if (profile) {
     const born = parseDate(profile.dateOfBirth)
@@ -314,10 +326,13 @@ function EligibilityCard({ profile }: { profile: DonorProfile | null }) {
     {
       icon: 'calendar' as const,
       title: 'Four months between donations',
-      text:
-        nextDonation && nextDonation > today
-          ? `You can be matched again from ${formatDate(nextDonation)}.`
-          : 'You can be matched now.',
+      text: waitingUntil
+        ? available
+          ? `You can be matched again from ${formatDate(waitingUntil)}.`
+          : `Your waiting period ends on ${formatDate(waitingUntil)}. Availability is off.`
+        : available
+          ? 'You can be matched now.'
+          : 'Your waiting period is over, but availability is off.',
     },
     {
       icon: 'user' as const,
