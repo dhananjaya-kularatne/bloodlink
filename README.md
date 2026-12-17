@@ -9,7 +9,7 @@
 
 [**Live site**](https://white-hill-0c831d100.6.azurestaticapps.net) · [**Demo video**](https://youtu.be/3wWjO_CGmjg)
 
-<img src="docs/screenshots/landing-page.png" alt="BloodLink landing page" width="100%">
+<img src=".github/screenshots/landing-page.png" alt="BloodLink landing page" width="100%">
 
 </div>
 
@@ -47,32 +47,32 @@ Matching runs again whenever a donor updates their profile or availability, so n
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/hospitals.png" alt="Hospitals page for the platform administrator"></td>
-    <td width="50%"><img src="docs/screenshots/my-hospital.png" alt="My hospital page for a hospital administrator"></td>
+    <td width="50%"><img src=".github/screenshots/hospitals.png" alt="Hospitals page for the platform administrator"></td>
+    <td width="50%"><img src=".github/screenshots/my-hospital.png" alt="My hospital page for a hospital administrator"></td>
   </tr>
   <tr>
     <td align="center"><b>Platform administrator</b> registers hospitals and their administrators</td>
     <td align="center"><b>Hospital administrator</b> manages the hospital and its staff</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/new-request.png" alt="New blood request form"></td>
-    <td width="50%"><img src="docs/screenshots/request-before-accepting.png" alt="Request with matched donors who have not answered"></td>
+    <td width="50%"><img src=".github/screenshots/new-request.png" alt="New blood request form"></td>
+    <td width="50%"><img src=".github/screenshots/request-before-accepting.png" alt="Request with matched donors who have not answered"></td>
   </tr>
   <tr>
     <td align="center"><b>Hospital staff</b> post a blood request</td>
     <td align="center">Matched donors stay anonymous until they answer</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/donor-requests.png" alt="Requests for a donor"></td>
-    <td width="50%"><img src="docs/screenshots/request-after-accepting.png" alt="Request showing an accepted donor's name and phone number"></td>
+    <td width="50%"><img src=".github/screenshots/donor-requests.png" alt="Requests for a donor"></td>
+    <td width="50%"><img src=".github/screenshots/request-after-accepting.png" alt="Request showing an accepted donor's name and phone number"></td>
   </tr>
   <tr>
     <td align="center"><b>Donors</b> accept or decline requests that match them</td>
     <td align="center">The hospital sees the name and phone only after acceptance</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/my-donations.png" alt="Donation history for a donor"></td>
-    <td width="50%"><img src="docs/screenshots/blood-compatibility.png" alt="Blood compatibility chart on the landing page"></td>
+    <td width="50%"><img src=".github/screenshots/my-donations.png" alt="Donation history for a donor"></td>
+    <td width="50%"><img src=".github/screenshots/blood-compatibility.png" alt="Blood compatibility chart on the landing page"></td>
   </tr>
   <tr>
     <td align="center">Donors see their donations and when they can give next</td>
@@ -185,8 +185,9 @@ bloodlink/
 │   ├── src/pages/                  One file per page
 │   ├── src/components/             Shared building blocks
 │   └── public/staticwebapp.config.json    Routing and security headers
-├── docs/screenshots/               Images used in this README
-├── .github/workflows/              CI and deployment
+├── .github/
+│   ├── screenshots/                Images used in this README
+│   └── workflows/                  CI and deployment
 ├── docker-compose.yml              Local PostgreSQL
 └── .env.example                    Configuration template
 ```
