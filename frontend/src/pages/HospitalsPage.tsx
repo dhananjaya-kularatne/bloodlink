@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { ApiError, clearFieldError, toApiError, useApi } from '../api/client.ts'
 import type { Hospital } from '../api/types.ts'
 import { useResource } from '../api/useResource.ts'
@@ -137,6 +137,13 @@ function AddHospitalForm({ onCancel, onAdded }: { onCancel: () => void; onAdded:
   const [district, setDistrict] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+
+  // Opening from the empty state swaps a tall card for this shorter one, which can leave its title under the header.
+  useEffect(() => {
+    const form = formRef.current
+    if (form && form.getBoundingClientRect().top < 112) form.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [])
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -152,7 +159,7 @@ function AddHospitalForm({ onCancel, onAdded }: { onCancel: () => void; onAdded:
 
   return (
     <Card className="mt-8">
-      <form onSubmit={submit} noValidate>
+      <form ref={formRef} onSubmit={submit} noValidate className="scroll-mt-36">
         <h2 className="text-lg font-bold">Add a hospital</h2>
         <p className="mt-1 text-sm text-muted">New hospitals start active. Donors are matched within the same district.</p>
         {error && Object.keys(error.fieldErrors).length === 0 && (
