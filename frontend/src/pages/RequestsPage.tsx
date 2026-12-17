@@ -11,7 +11,7 @@ import { Alert, Card, Field, LoadError, LoadingCards, MessagePanel, PageHeader, 
 import { useScrollToFirstError } from '../components/useScrollToFirstError.ts'
 import { formatDate, isoDate } from '../dates.ts'
 import { bloodGroupLabel } from '../labels.ts'
-import { matchedText, REQUEST_STATUS_STYLES, requestTitle } from '../requests.ts'
+import { byPriority, matchedText, REQUEST_STATUS_STYLES, requestTitle } from '../requests.ts'
 
 /** Hospital admins and staff: post blood requests and follow their own hospital's requests. */
 export default function RequestsPage() {
@@ -67,7 +67,7 @@ export default function RequestsPage() {
               <NewRequestForm
                 onCancel={() => setFormOpen(false)}
                 onPosted={(request) => {
-                  setData([request, ...requests])
+                  setData([request, ...requests].sort(byPriority))
                   setPosted(request)
                   setFormOpen(false)
                 }}

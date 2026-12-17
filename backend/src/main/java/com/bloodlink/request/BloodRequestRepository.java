@@ -17,7 +17,7 @@ interface BloodRequestRepository extends JpaRepository<BloodRequest, UUID> {
 	// Looking up by both IDs keeps one hospital from reading another's request.
 	Optional<BloodRequest> findByIdAndHospitalId(UUID id, UUID hospitalId);
 
-	/** The requests a donor was matched to, found from their own user ID, newest first. */
+	/** The requests a donor was matched to, found from their own user ID. The service puts them in order. */
 	@Query("""
 			select new com.bloodlink.request.MatchedRequestResponse(
 			    m.id, h.name, h.district, r.bloodGroup, r.urgency, r.neededBy, m.status, m.createdAt, r.status)

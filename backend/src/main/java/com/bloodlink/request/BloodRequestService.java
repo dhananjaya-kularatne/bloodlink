@@ -64,7 +64,9 @@ public class BloodRequestService {
 		expiry.expireOverdue();
 		List<BloodRequest> own = requests.findByHospitalIdOrderByCreatedAtDesc(hospitals.hospitalOf(user).getId());
 		Map<UUID, Integer> counts = matcher.matchCounts(own.stream().map(BloodRequest::getId).toList());
-		return own.stream().map(request -> BloodRequestResponse.of(request, counts.get(request.getId()))).toList();
+		return own.stream().sorted(RequestOrder.HOSPITAL)
+				.map(request -> BloodRequestResponse.of(request, counts.get(request.getId())))
+				.toList();
 	}
 
 	// Another hospital's request looks the same as a missing one, so IDs reveal nothing.
@@ -90,7 +92,7 @@ public class BloodRequestService {
 	@Transactional
 	public List<MatchedRequestResponse> matchesOf(AppUser donor) {
 		expiry.expireOverdue();
-		return requests.findMatchesOfDonor(donor.getId());
+		return requests.findMatchesOfDonor(donor.getId()).stream().sorted(RequestOrder.DONOR).toList();
 	}
 
 	@Transactional(readOnly = true)
