@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import type { BloodGroup } from '../api/types.ts'
 import { BLOOD_GROUPS } from '../labels.ts'
 
@@ -9,10 +10,12 @@ export default function BloodGroupPicker(props: {
   error?: string
   hint?: string
 }) {
+  // Ends in "-error" so a failed submit can scroll to it, like the other fields.
+  const errorId = `${useId()}-error`
   return (
     <fieldset>
       <legend className="text-sm font-semibold">{props.label}</legend>
-      <div role="radiogroup" className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-8">
+      <div role="radiogroup" aria-describedby={props.error ? errorId : undefined} className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-8">
         {BLOOD_GROUPS.map((group) => {
           const checked = props.value === group.value
           return (
@@ -34,7 +37,7 @@ export default function BloodGroupPicker(props: {
         })}
       </div>
       {props.error ? (
-        <p className="mt-1.5 text-sm font-medium text-error">{props.error}</p>
+        <p id={errorId} className="mt-1.5 text-sm font-medium text-error">{props.error}</p>
       ) : (
         props.hint && <p className="mt-1.5 text-sm text-muted">{props.hint}</p>
       )}
