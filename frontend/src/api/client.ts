@@ -15,10 +15,12 @@ export class ApiError extends Error {
   }
 }
 
-/** Drops one field's message once the user edits that field. */
+/** Drops one field's message once the user edits that field, and the whole error once none are left. */
 export function clearFieldError(error: ApiError | null, field: string): ApiError | null {
   if (!error?.fieldErrors[field]) return error
   const rest = Object.fromEntries(Object.entries(error.fieldErrors).filter(([name]) => name !== field))
+  // Otherwise the form's general banner ("Some fields are missing or invalid.") would show on its own.
+  if (Object.keys(rest).length === 0) return null
   return new ApiError(error.status, error.message, rest)
 }
 
