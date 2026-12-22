@@ -22,8 +22,9 @@ export function byPriority(a: BloodRequest, b: BloodRequest): number {
   return b.createdAt.localeCompare(a.createdAt)
 }
 
-export function matchedText(count: number): string {
-  if (count === 0) return 'No eligible donors yet'
+// A deactivated hospital's open requests are paused, so donors aren't being matched.
+export function matchedText(count: number, paused = false): string {
+  if (count === 0) return paused ? 'Paused while your hospital is deactivated' : 'No eligible donors yet'
   return count === 1 ? '1 donor matched' : `${count} donors matched`
 }
 
