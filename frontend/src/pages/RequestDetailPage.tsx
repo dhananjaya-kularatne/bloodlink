@@ -148,7 +148,7 @@ function RequestSummary({ request, onChanged }: { request: BloodRequest; onChang
             </span>
             <span className="flex items-center gap-1.5">
               <Icon name="users" className="size-4" />
-              {matchedText(request.matchedDonors)}
+              {matchedText(request.matchedDonors, deactivated && request.status === 'OPEN')}
             </span>
             <span>Posted {formatDate(new Date(request.createdAt))}</span>
           </p>

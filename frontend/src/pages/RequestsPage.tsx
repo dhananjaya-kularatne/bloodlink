@@ -1,7 +1,7 @@
 import { type FormEvent, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { ApiError, clearFieldError, toApiError, useApi } from '../api/client.ts'
-import type { BloodGroup, BloodRequest, Urgency } from '../api/types.ts'
+import type { BloodGroup, BloodRequest, Hospital, Urgency } from '../api/types.ts'
 import { useResource } from '../api/useResource.ts'
 import { useProfile } from '../auth/useProfile.ts'
 import BloodGroupPicker from '../components/BloodGroupPicker.tsx'
@@ -20,6 +20,8 @@ export default function RequestsPage() {
   const { state, setData, reload } = useResource<BloodRequest[]>('/requests')
   const [formOpen, setFormOpen] = useState(false)
   const [posted, setPosted] = useState<BloodRequest | null>(null)
+  const { state: hospital } = useResource<Hospital>('/hospitals/mine')
+  const deactivated = hospital.status === 'ready' && !hospital.data.active
 
   const requests = state.status === 'ready' ? state.data : null
   const openForm = () => {
@@ -34,7 +36,7 @@ export default function RequestsPage() {
         title="Blood requests"
         text="Post a request and BloodLink matches donors in your hospital’s district who are compatible, available and eligible to give."
         action={
-          requests && requests.length > 0 && !formOpen ? (
+          requests && requests.length > 0 && !formOpen && !deactivated ? (
             <button type="button" onClick={openForm} className={buttonClass()}>
               <Icon name="plus" className="size-4" />
               New request
@@ -55,7 +57,13 @@ export default function RequestsPage() {
 
       {requests && (
         <div className="mt-8 grid items-start gap-8 lg:grid-cols-[2fr_1fr]">
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-6">
+            {deactivated && (
+              <Alert tone="warning">
+                Your hospital is deactivated, so you can’t post requests and donors aren’t matched to your open ones.
+                Please contact the platform administrator.
+              </Alert>
+            )}
             {posted && (
               <Alert tone="success">
                 Request posted. {posted.matchedDonors === 0
@@ -82,17 +90,19 @@ export default function RequestsPage() {
                 <p className="mx-auto mt-2 max-w-md text-muted">
                   When your hospital needs blood, post a request here. Matching donors are found as soon as you post it.
                 </p>
-                <button type="button" onClick={openForm} className={`${buttonClass()} mt-6`}>
-                  <Icon name="plus" className="size-4" />
-                  Post a request
-                </button>
+                {!deactivated && (
+                  <button type="button" onClick={openForm} className={`${buttonClass()} mt-6`}>
+                    <Icon name="plus" className="size-4" />
+                    Post a request
+                  </button>
+                )}
               </Card>
             ) : (
               requests.length > 0 && (
                 <ul className="space-y-4">
                   {requests.map((request) => (
                     <li key={request.id}>
-                      <RequestCard request={request} />
+                      <RequestCard request={request} paused={deactivated && request.status === 'OPEN'} />
                     </li>
                   ))}
                 </ul>
@@ -129,7 +139,7 @@ export default function RequestsPage() {
   )
 }
 
-function RequestCard({ request }: { request: BloodRequest }) {
+function RequestCard({ request, paused }: { request: BloodRequest; paused: boolean }) {
   const status = REQUEST_STATUS_STYLES[request.status]
   return (
     <Link
@@ -158,7 +168,7 @@ function RequestCard({ request }: { request: BloodRequest }) {
           }`}
         >
           <Icon name="users" className="size-4" />
-          {matchedText(request.matchedDonors)}
+          {matchedText(request.matchedDonors, paused)}
           <span className="font-normal text-muted">· posted {formatDate(new Date(request.createdAt))}</span>
         </p>
       </div>
