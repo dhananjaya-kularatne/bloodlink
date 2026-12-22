@@ -81,6 +81,11 @@ public class UserService {
 			throw new ResponseStatusException(HttpStatus.CONFLICT,
 					"This account belongs to another hospital. It must be removed there first.");
 		}
+		// Otherwise anyone could sign up with a staff member's email and receive their role.
+		if (!hospitalId.equals(user.getHospitalId()) && !user.isEmailVerified()) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"This account's email isn't verified yet. Ask them to verify it, then sign in to BloodLink again.");
+		}
 		Role oldRole = user.getHospitalRole();
 		if (oldRole != role) {
 			iamRoles.assign(user.getIamSubject(), role);

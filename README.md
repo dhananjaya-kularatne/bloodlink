@@ -153,7 +153,7 @@ sequenceDiagram
 
 - **PKCE** (Proof Key for Code Exchange) lets a browser app sign in safely without a client secret.
 - The API is an OAuth2 resource server: every request needs a valid access token, and each endpoint checks the caller's role.
-- **Giving a hospital role:** when an administrator adds someone by email, the API asks Choreo IAM to assign the role, using its own machine-to-machine credentials. The person gets the new access the next time they sign in.
+- **Giving a hospital role:** when an administrator adds someone by email, the API asks Choreo IAM to assign the role, using its own machine-to-machine credentials. The person gets the new access the next time they sign in. Taking a role away works at once: admin-only actions also check the role saved in BloodLink, so an older token can't keep admin rights. Only accounts whose email Choreo IAM has verified can be given a hospital role, so nobody can claim a role by signing up with someone else's email.
 
 ## Tech stack
 
@@ -202,7 +202,7 @@ bloodlink/
    cp .env.example .env
    ```
 
-   To add hospital staff from BloodLink, also create a machine-to-machine application in Choreo IAM that can manage roles, and put its client ID and secret in `IAM_ADMIN_CLIENT_ID` and `IAM_ADMIN_CLIENT_SECRET`.
+   To add hospital staff from BloodLink, also create a machine-to-machine application in Choreo IAM that can manage roles, and put its client ID and secret in `IAM_ADMIN_CLIENT_ID` and `IAM_ADMIN_CLIENT_SECRET`. Turn on email verification in the sign-up flow and include the `email_verified` attribute in the access token, or no one can be given a hospital role.
 
 2. Start PostgreSQL:
 

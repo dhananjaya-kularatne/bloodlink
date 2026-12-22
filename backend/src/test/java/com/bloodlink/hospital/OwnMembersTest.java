@@ -4,6 +4,7 @@ import static com.bloodlink.TestTokens.donor;
 import static com.bloodlink.TestTokens.hospitalAdmin;
 import static com.bloodlink.TestTokens.hospitalStaff;
 import static com.bloodlink.TestTokens.platformAdmin;
+import static com.bloodlink.TestTokens.unverifiedDonor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -11,6 +12,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.UUID;
 
 import com.bloodlink.FakeIamRoles;
 import com.bloodlink.TestApi;
@@ -79,6 +82,22 @@ class OwnMembersTest {
 	}
 
 	@Test
+	void anAccountWithAnUnverifiedEmailCantBeGivenAHospitalRole() throws Exception {
+		signIn(unverifiedDonor("claims-staff"));
+
+		mvc.perform(addMember(ADMIN, "claims-staff@example.com", "hospital_staff"))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.detail").value(
+						"This account's email isn't verified yet. Ask them to verify it, then sign in to BloodLink again."));
+		assertThat(iamRoles.rolesOf("claims-staff")).isEmpty();
+
+		// Once they verify and sign in again, the same request works.
+		signIn(donor("claims-staff"));
+		mvc.perform(addMember(ADMIN, "claims-staff@example.com", "hospital_staff"))
+				.andExpect(status().isCreated());
+	}
+
+	@Test
 	void adminSeesTheirHospitalsMembersWithRoles() throws Exception {
 		signIn(hospitalStaff("new-staff"));
 		mvc.perform(addMember(ADMIN, "new-staff@example.com", "hospital_staff"));
@@ -100,6 +119,25 @@ class OwnMembersTest {
 
 		mvc.perform(get("/api/v1/hospitals/mine/members").with(hospitalAdmin("second-admin")))
 				.andExpect(status().isOk());
+	}
+
+	@Test
+	void anAdminChangedToStaffLosesAdminRightsBeforeTheirTokenExpires() throws Exception {
+		RequestPostProcessor second = hospitalAdmin("second-admin");
+		signIn(second);
+		mvc.perform(addMember(ADMIN, "second-admin@example.com", "hospital_admin")).andExpect(status().isCreated());
+		mvc.perform(addMember(ADMIN, "second-admin@example.com", "hospital_staff")).andExpect(status().isCreated());
+
+		// Their token still says hospital_admin, but BloodLink's saved role now wins.
+		for (RequestBuilder adminOnly : new RequestBuilder[] {
+				get("/api/v1/hospitals/mine/members").with(second),
+				addMember(second, "colombo-admin@example.com", "hospital_staff"),
+				delete("/api/v1/hospitals/mine/members/{id}", UUID.randomUUID()).with(second) }) {
+			mvc.perform(adminOnly)
+					.andExpect(status().isForbidden())
+					.andExpect(jsonPath("$.detail").value("Only a hospital administrator can do this."));
+		}
+		mvc.perform(get("/api/v1/hospitals/mine").with(second)).andExpect(status().isOk());
 	}
 
 	@Test

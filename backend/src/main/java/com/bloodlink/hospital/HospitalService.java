@@ -8,6 +8,7 @@ import java.util.UUID;
 import com.bloodlink.auth.Role;
 import com.bloodlink.user.AppUser;
 import com.bloodlink.user.UserService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,9 +21,12 @@ public class HospitalService {
 
 	private final UserService users;
 
-	HospitalService(HospitalRepository hospitals, UserService users) {
+	private final ApplicationEventPublisher events;
+
+	HospitalService(HospitalRepository hospitals, UserService users, ApplicationEventPublisher events) {
 		this.hospitals = hospitals;
 		this.users = users;
+		this.events = events;
 	}
 
 	@Transactional(readOnly = true)
@@ -42,7 +46,10 @@ public class HospitalService {
 	@Transactional
 	public Hospital setActive(UUID id, boolean active) {
 		Hospital hospital = get(id);
-		hospital.setActive(active, now());
+		if (hospital.isActive() != active) {
+			hospital.setActive(active, now());
+			events.publishEvent(new HospitalActiveChanged(id, active));
+		}
 		return hospital;
 	}
 
@@ -75,6 +82,7 @@ public class HospitalService {
 
 	@Transactional
 	public Hospital updateOwn(AppUser user, HospitalRequest request) {
+		requireAdmin(user);
 		Hospital hospital = activeHospitalOf(user);
 		String name = request.name().strip();
 		if (hospitals.existsByNameIgnoreCaseAndIdNot(name, hospital.getId())) {
@@ -86,11 +94,13 @@ public class HospitalService {
 
 	@Transactional(readOnly = true)
 	public List<AppUser> ownMembers(AppUser admin) {
+		requireAdmin(admin);
 		return users.membersOf(hospitalOf(admin).getId());
 	}
 
 	@Transactional
 	public AppUser addOwnMember(AppUser admin, String email, Role role) {
+		requireAdmin(admin);
 		Hospital hospital = activeHospitalOf(admin);
 		if (email.strip().equalsIgnoreCase(admin.getEmail())) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -101,6 +111,7 @@ public class HospitalService {
 
 	@Transactional
 	public void removeOwnMember(AppUser admin, UUID userId) {
+		requireAdmin(admin);
 		activeHospitalOf(admin);
 		users.unlinkFromOwnHospital(userId, admin);
 	}
@@ -111,8 +122,19 @@ public class HospitalService {
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Hospital not found."));
 	}
 
-	// A deactivated hospital's details and members can't be changed by its own admin.
-	private Hospital activeHospitalOf(AppUser user) {
+	/**
+	 * Checks the role saved in BloodLink as well as the token's, so an admin changed to staff loses admin rights
+	 * straight away instead of when their token expires.
+	 */
+	public void requireAdmin(AppUser user) {
+		if (user.getHospitalRole() != Role.HOSPITAL_ADMIN) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only a hospital administrator can do this.");
+		}
+	}
+
+	/** The user's hospital, if it is active: a deactivated hospital's staff can look but not change anything. */
+	@Transactional(readOnly = true)
+	public Hospital activeHospitalOf(AppUser user) {
 		Hospital hospital = hospitalOf(user);
 		if (!hospital.isActive()) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN,

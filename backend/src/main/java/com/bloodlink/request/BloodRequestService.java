@@ -45,11 +45,7 @@ public class BloodRequestService {
 	 */
 	@Transactional
 	public BloodRequestResponse create(AppUser user, NewBloodRequest form) {
-		Hospital hospital = hospitals.hospitalOf(user);
-		if (!hospital.isActive()) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-					"Your hospital is deactivated. Please contact the platform administrator.");
-		}
+		Hospital hospital = hospitals.activeHospitalOf(user);
 		if (form.neededBy().isBefore(LocalDate.now(clock))) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Needed-by date can't be in the past.");
 		}
@@ -76,8 +72,17 @@ public class BloodRequestService {
 	}
 
 	BloodRequest ownRequest(AppUser user, UUID id) {
+		return ownRequestOf(hospitals.hospitalOf(user), id);
+	}
+
+	/** Like ownRequest, for changing it: refused while the hospital is deactivated. */
+	BloodRequest ownRequestToChange(AppUser user, UUID id) {
+		return ownRequestOf(hospitals.activeHospitalOf(user), id);
+	}
+
+	private BloodRequest ownRequestOf(Hospital hospital, UUID id) {
 		expiry.expireOverdue();
-		return requests.findByIdAndHospitalId(id, hospitals.hospitalOf(user).getId())
+		return requests.findByIdAndHospitalId(id, hospital.getId())
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Blood request not found."));
 	}
 

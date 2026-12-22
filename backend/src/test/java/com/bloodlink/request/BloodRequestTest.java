@@ -35,7 +35,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
-class BloodRequestTest {
+public class BloodRequestTest {
 
 	private static final LocalDate TODAY = LocalDate.now(ZoneId.of("Asia/Colombo"));
 
@@ -173,7 +173,7 @@ class BloodRequestTest {
 				.andReturn().getResponse().getContentAsString(), "$.id");
 	}
 
-	static RequestBuilder create(RequestPostProcessor user, String bloodGroup, int units, String urgency,
+	public static RequestBuilder create(RequestPostProcessor user, String bloodGroup, int units, String urgency,
 			LocalDate neededBy, String notes) {
 		String notesJson = notes == null ? "null" : "\"" + notes + "\"";
 		return post("/api/v1/requests").with(user)
