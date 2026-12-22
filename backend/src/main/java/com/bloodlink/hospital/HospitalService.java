@@ -8,6 +8,7 @@ import java.util.UUID;
 import com.bloodlink.auth.Role;
 import com.bloodlink.user.AppUser;
 import com.bloodlink.user.UserService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,9 +21,12 @@ public class HospitalService {
 
 	private final UserService users;
 
-	HospitalService(HospitalRepository hospitals, UserService users) {
+	private final ApplicationEventPublisher events;
+
+	HospitalService(HospitalRepository hospitals, UserService users, ApplicationEventPublisher events) {
 		this.hospitals = hospitals;
 		this.users = users;
+		this.events = events;
 	}
 
 	@Transactional(readOnly = true)
@@ -42,7 +46,10 @@ public class HospitalService {
 	@Transactional
 	public Hospital setActive(UUID id, boolean active) {
 		Hospital hospital = get(id);
-		hospital.setActive(active, now());
+		if (hospital.isActive() != active) {
+			hospital.setActive(active, now());
+			events.publishEvent(new HospitalActiveChanged(id, active));
+		}
 		return hospital;
 	}
 

@@ -46,6 +46,17 @@ public interface RequestMatchRepository extends JpaRepository<RequestMatch, UUID
 			""")
 	int deletePendingOnOpenRequests(UUID donorId);
 
+	/** Withdraws every unanswered match on a hospital's open requests. Answered ones stay. */
+	@Modifying(flushAutomatically = true)
+	@Query("""
+			delete from RequestMatch m
+			where m.status = com.bloodlink.matching.MatchStatus.PENDING
+			  and m.requestId in (
+			    select r.id from BloodRequest r
+			    where r.hospitalId = :hospitalId and r.status = com.bloodlink.request.RequestStatus.OPEN)
+			""")
+	int deletePendingOnHospitalRequests(UUID hospitalId);
+
 	/** Withdraws the donor's unanswered matches on open requests outside their district or blood group. */
 	@Modifying(flushAutomatically = true)
 	@Query("""
