@@ -111,8 +111,9 @@ public class HospitalService {
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Hospital not found."));
 	}
 
-	// A deactivated hospital's details and members can't be changed by its own admin.
-	private Hospital activeHospitalOf(AppUser user) {
+	/** The user's hospital, if it is active: a deactivated hospital's staff can look but not change anything. */
+	@Transactional(readOnly = true)
+	public Hospital activeHospitalOf(AppUser user) {
 		Hospital hospital = hospitalOf(user);
 		if (!hospital.isActive()) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN,

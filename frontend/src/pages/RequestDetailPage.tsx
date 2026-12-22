@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { type ApiError, toApiError, useApi } from '../api/client.ts'
-import type { BloodRequest, DonorMatch, MatchStatus } from '../api/types.ts'
+import type { BloodRequest, DonorMatch, Hospital, MatchStatus } from '../api/types.ts'
 import { useResource } from '../api/useResource.ts'
 import { useProfile } from '../auth/useProfile.ts'
 import Avatar from '../components/Avatar.tsx'
@@ -107,6 +107,9 @@ export default function RequestDetailPage() {
 function RequestSummary({ request, onChanged }: { request: BloodRequest; onChanged: (request: BloodRequest) => void }) {
   const { post } = useApi()
   const isAdmin = useProfile()?.roles.includes('hospital_admin') ?? false
+  const { state: hospital } = useResource<Hospital>('/hospitals/mine')
+  // A deactivated hospital can still record donations, but can't close requests.
+  const deactivated = hospital.status === 'ready' && !hospital.data.active
   const [confirming, setConfirming] = useState<'fulfil' | 'cancel' | null>(null)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
@@ -152,7 +155,12 @@ function RequestSummary({ request, onChanged }: { request: BloodRequest; onChang
           {request.notes && <p className="mt-3 text-sm break-words">{request.notes}</p>}
         </div>
 
-        {request.status === 'OPEN' && !confirming && (
+        {request.status === 'OPEN' && deactivated && (
+          <p className="w-full text-sm text-muted sm:w-auto sm:max-w-xs">
+            Your hospital is deactivated, so this request can’t be closed. You can still record donations.
+          </p>
+        )}
+        {request.status === 'OPEN' && !confirming && !deactivated && (
           <div className="flex flex-wrap gap-3">
             <button type="button" onClick={() => setConfirming('fulfil')} className={buttonClass()}>
               <Icon name="check" className="size-4" />

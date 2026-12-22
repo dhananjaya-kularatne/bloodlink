@@ -6,6 +6,7 @@ import static com.bloodlink.TestApi.saveDonorProfile;
 import static com.bloodlink.TestTokens.donor;
 import static com.bloodlink.TestTokens.hospitalAdmin;
 import static com.bloodlink.TestTokens.hospitalStaff;
+import static com.bloodlink.TestTokens.platformAdmin;
 import static com.bloodlink.request.BloodRequestTest.create;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -46,10 +47,12 @@ class RequestOutcomeTest {
 
 	private String requestId;
 
+	private String hospitalId;
+
 	@BeforeEach
 	void setUp() throws Exception {
 		jdbc.execute("TRUNCATE hospital, app_user CASCADE");
-		String hospitalId = createHospital(mvc, "Colombo General", "COLOMBO");
+		hospitalId = createHospital(mvc, "Colombo General", "COLOMBO");
 		link(mvc, hospitalStaff("staff"), hospitalId);
 		link(mvc, hospitalAdmin("admin"), hospitalId);
 		link(mvc, hospitalAdmin("other"), createHospital(mvc, "Colombo South", "COLOMBO"));
@@ -116,6 +119,24 @@ class RequestOutcomeTest {
 		donated(hospitalStaff("staff"), matchId)
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.detail").value("This request was cancelled."));
+	}
+
+	@Test
+	void aDeactivatedHospitalCanRecordDonationsButNotCloseRequests() throws Exception {
+		String matchId = answer("nimal", "accept");
+		mvc.perform(post("/api/v1/hospitals/{id}/deactivate", hospitalId).with(platformAdmin("pa")))
+				.andExpect(status().isOk());
+
+		for (String action : new String[] { "fulfil", "cancel" }) {
+			mvc.perform(post("/api/v1/requests/{id}/" + action, requestId).with(hospitalAdmin("admin")))
+					.andExpect(status().isForbidden())
+					.andExpect(jsonPath("$.detail").value(
+							"Your hospital is deactivated. Please contact the platform administrator."));
+		}
+		// The donor really gave blood, so their four-month wait must still start.
+		donated(hospitalStaff("staff"), matchId).andExpect(status().isOk());
+		mvc.perform(get("/api/v1/requests/{id}", requestId).with(hospitalStaff("staff")))
+				.andExpect(jsonPath("$.status").value("OPEN"));
 	}
 
 	@Test

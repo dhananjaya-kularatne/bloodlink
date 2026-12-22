@@ -73,8 +73,9 @@ class RequestOutcomeService {
 		return requestService.getOwn(user, requestId);
 	}
 
+	// Recording a donation stays allowed after deactivation; it starts the donor's wait.
 	private BloodRequest openRequest(AppUser user, UUID requestId, String notOpen) {
-		BloodRequest request = requestService.ownRequest(user, requestId);
+		BloodRequest request = requestService.ownRequestToChange(user, requestId);
 		if (!request.isOpen()) {
 			throw conflict(notOpen);
 		}
