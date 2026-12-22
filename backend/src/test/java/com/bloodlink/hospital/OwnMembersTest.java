@@ -4,6 +4,7 @@ import static com.bloodlink.TestTokens.donor;
 import static com.bloodlink.TestTokens.hospitalAdmin;
 import static com.bloodlink.TestTokens.hospitalStaff;
 import static com.bloodlink.TestTokens.platformAdmin;
+import static com.bloodlink.TestTokens.unverifiedDonor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -76,6 +77,22 @@ class OwnMembersTest {
 		mvc.perform(get("/api/v1/hospitals/mine").with(hospitalStaff("new-staff")))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.id").value(colombo));
+	}
+
+	@Test
+	void anAccountWithAnUnverifiedEmailCantBeGivenAHospitalRole() throws Exception {
+		signIn(unverifiedDonor("claims-staff"));
+
+		mvc.perform(addMember(ADMIN, "claims-staff@example.com", "hospital_staff"))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.detail").value(
+						"This account's email isn't verified yet. Ask them to verify it, then sign in to BloodLink again."));
+		assertThat(iamRoles.rolesOf("claims-staff")).isEmpty();
+
+		// Once they verify and sign in again, the same request works.
+		signIn(donor("claims-staff"));
+		mvc.perform(addMember(ADMIN, "claims-staff@example.com", "hospital_staff"))
+				.andExpect(status().isCreated());
 	}
 
 	@Test

@@ -32,6 +32,9 @@ public class AppUser {
 
 	private String email;
 
+	@Column(nullable = false)
+	private boolean emailVerified;
+
 	private String givenName;
 
 	private String familyName;
@@ -62,6 +65,7 @@ public class AppUser {
 		this.iamSubject = iamSubject;
 		this.username = profile.username();
 		this.email = profile.email();
+		this.emailVerified = profile.emailVerified();
 		this.givenName = profile.givenName();
 		this.familyName = profile.familyName();
 		this.hospitalRole = profile.hospitalRole();
@@ -77,6 +81,7 @@ public class AppUser {
 		String tokenUsername = profile.username() == null ? username : profile.username();
 		if (Objects.equals(username, tokenUsername)
 				&& Objects.equals(email, profile.email())
+				&& emailVerified == profile.emailVerified()
 				&& Objects.equals(givenName, profile.givenName())
 				&& Objects.equals(familyName, profile.familyName())
 				&& hospitalRole == tokenRole
@@ -85,6 +90,7 @@ public class AppUser {
 		}
 		this.username = tokenUsername;
 		this.email = profile.email();
+		this.emailVerified = profile.emailVerified();
 		this.givenName = profile.givenName();
 		this.familyName = profile.familyName();
 		this.hospitalRole = tokenRole;
@@ -127,6 +133,10 @@ public class AppUser {
 
 	public String getEmail() {
 		return email;
+	}
+
+	public boolean isEmailVerified() {
+		return emailVerified;
 	}
 
 	public String getGivenName() {
