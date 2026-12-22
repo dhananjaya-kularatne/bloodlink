@@ -15,6 +15,8 @@ import java.util.UUID;
 import com.bloodlink.common.BloodGroup;
 import com.bloodlink.common.District;
 import com.bloodlink.donor.DonorProfile;
+import com.bloodlink.hospital.HospitalActiveChanged;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,6 +50,7 @@ public class DonorMatcher {
 	public int matchDonors(UUID requestId, BloodGroup patientGroup, District district) {
 		LocalDate today = LocalDate.now(clock);
 		List<UUID> donorIds = donors.findEligible(
+				requestId,
 				BloodCompatibility.donorsFor(patientGroup),
 				district,
 				today.minusMonths(MONTHS_BETWEEN_DONATIONS),
@@ -81,6 +84,19 @@ public class DonorMatcher {
 		List<UUID> requestIds = donors.findOpenRequestsFor(donor.getId(), donor.getDistrict(), patientGroups, today);
 		Instant now = now();
 		matches.saveAll(requestIds.stream().map(id -> new RequestMatch(id, donor.getId(), now)).toList());
+	}
+
+	// A deactivated hospital's requests stop reaching donors; activating it matches them again.
+	@EventListener
+	@Transactional
+	void onHospitalActiveChanged(HospitalActiveChanged event) {
+		if (!event.active()) {
+			matches.deletePendingOnHospitalRequests(event.hospitalId());
+			return;
+		}
+		for (Object[] row : donors.findOpenRequestsOf(event.hospitalId(), LocalDate.now(clock))) {
+			matchDonors((UUID) row[0], (BloodGroup) row[1], (District) row[2]);
+		}
 	}
 
 	/** The latest donation a hospital recorded for this donor profile, if any. */

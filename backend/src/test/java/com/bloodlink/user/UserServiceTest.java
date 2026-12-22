@@ -150,6 +150,7 @@ class UserServiceTest {
 	private static Jwt token(String email, List<String> roles, Instant issuedAt) {
 		Jwt.Builder builder = Jwt.withTokenValue("token").header("alg", "RS256").subject(SUBJECT)
 				.claim("email", email)
+				.claim("email_verified", true)
 				.claim("roles", roles);
 		if (issuedAt != null) {
 			builder.issuedAt(issuedAt);

@@ -31,7 +31,15 @@ public final class TestTokens {
 
 	/** A donor whose account has an email but no name. */
 	public static RequestPostProcessor unnamedDonor(String subject) {
-		return jwt().jwt(builder -> builder.subject(subject).claim("email", subject + "@example.com"))
+		return jwt().jwt(builder -> builder.subject(subject).claim("email", subject + "@example.com")
+				.claim("email_verified", true))
+				.authorities(new RolesClaimConverter());
+	}
+
+	/** A donor who signed up but hasn't verified their email. */
+	public static RequestPostProcessor unverifiedDonor(String subject) {
+		return jwt().jwt(builder -> builder.subject(subject).claim("email", subject + "@example.com")
+				.claim("email_verified", false).claim("given_name", subject))
 				.authorities(new RolesClaimConverter());
 	}
 
@@ -40,6 +48,7 @@ public final class TestTokens {
 				.jwt(builder -> {
 					builder.subject(subject)
 							.claim("email", subject + "@example.com")
+							.claim("email_verified", true)
 							.claim("given_name", subject);
 					if (role != null) {
 						builder.claim("roles", List.of(role));

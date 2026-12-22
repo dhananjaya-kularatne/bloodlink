@@ -9,8 +9,8 @@ import com.bloodlink.auth.RolesClaimConverter;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 /** The profile details Choreo IAM puts in the access token, cleaned up for storage. */
-record IamProfile(String username, String email, String givenName, String familyName, Role hospitalRole,
-		boolean platformAdmin, Instant issuedAt) {
+record IamProfile(String username, String email, boolean emailVerified, String givenName, String familyName,
+		Role hospitalRole, boolean platformAdmin, Instant issuedAt) {
 
 	static IamProfile from(Jwt jwt) {
 		Set<Role> roles = roles(jwt);
@@ -19,11 +19,17 @@ record IamProfile(String username, String email, String givenName, String family
 		return new IamProfile(
 				clean(username, 255),
 				clean(jwt.getClaimAsString("email"), 320),
+				emailVerified(jwt),
 				clean(jwt.getClaimAsString("given_name"), 255),
 				clean(jwt.getClaimAsString("family_name"), 255),
 				hospitalRole(roles),
 				roles.contains(Role.PLATFORM_ADMIN),
 				jwt.getIssuedAt());
+	}
+
+	// Choreo IAM may send true or "true"; anything else counts as unverified.
+	private static boolean emailVerified(Jwt jwt) {
+		return "true".equalsIgnoreCase(String.valueOf(jwt.getClaims().get("email_verified")));
 	}
 
 	// Read the same way as for access checks.

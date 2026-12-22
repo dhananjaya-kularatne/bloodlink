@@ -27,9 +27,10 @@ interface EligibleDonorRepository extends Repository<DonorProfile, UUID> {
 			  and p.dateOfBirth <= :bornOnOrBefore
 			  and p.dateOfBirth > :bornAfter
 			  and not exists (select u from AppUser u where u.id = p.userId and u.hospitalRole is not null)
+			  and not exists (select m from RequestMatch m where m.requestId = :requestId and m.donorId = p.id)
 			""")
-	List<UUID> findEligible(Collection<BloodGroup> groups, District district, LocalDate lastDonatedOnOrBefore,
-			LocalDate bornOnOrBefore, LocalDate bornAfter);
+	List<UUID> findEligible(UUID requestId, Collection<BloodGroup> groups, District district,
+			LocalDate lastDonatedOnOrBefore, LocalDate bornOnOrBefore, LocalDate bornAfter);
 
 	/** The same rules for one donor; empty if they don't pass (the district is checked per request). */
 	@Query("""
@@ -57,5 +58,15 @@ interface EligibleDonorRepository extends Repository<DonorProfile, UUID> {
 			""")
 	List<UUID> findOpenRequestsFor(UUID donorId, District district, Collection<BloodGroup> patientGroups,
 			LocalDate today);
+
+	/** Rows of [request ID, blood group, district] for a hospital's open, not yet overdue requests. */
+	@Query("""
+			select r.id, r.bloodGroup, h.district from BloodRequest r
+			join Hospital h on h.id = r.hospitalId
+			where r.hospitalId = :hospitalId
+			  and r.status = com.bloodlink.request.RequestStatus.OPEN
+			  and r.neededBy >= :today
+			""")
+	List<Object[]> findOpenRequestsOf(UUID hospitalId, LocalDate today);
 
 }

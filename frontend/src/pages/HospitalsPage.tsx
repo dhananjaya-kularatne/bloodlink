@@ -255,7 +255,7 @@ function HospitalPanel({ hospital, onChanged }: { hospital: Hospital; onChanged:
         <p className="mt-5 text-sm text-muted">
           {hospital.active
             ? 'Staff can sign in and work for this hospital. Deactivate it to pause its access without losing any records.'
-            : 'This hospital is deactivated. Its staff cannot post requests or change its details until you activate it again.'}
+            : 'This hospital is deactivated. Its staff can view requests and record donations, but can’t post or close requests or change its details. Donors aren’t matched to its requests until you activate it again.'}
         </p>
         {error && (
           <div className="mt-4">
@@ -265,7 +265,10 @@ function HospitalPanel({ hospital, onChanged }: { hospital: Hospital; onChanged:
         {confirming ? (
           <div className="mt-5 rounded-xl bg-brand-50 p-4">
             <p className="text-sm font-semibold">Deactivate {hospital.name}?</p>
-            <p className="mt-1 text-sm text-muted">Its staff lose access until you activate it again.</p>
+            <p className="mt-1 text-sm text-muted">
+              Its staff can only view requests and record donations, and donors who haven’t answered stop seeing its
+              requests, until you activate it again.
+            </p>
             <div className="mt-4 flex gap-2">
               <button type="button" onClick={toggleActive} disabled={switching} className={buttonClass()}>
                 {switching ? 'Saving…' : 'Yes, deactivate'}
