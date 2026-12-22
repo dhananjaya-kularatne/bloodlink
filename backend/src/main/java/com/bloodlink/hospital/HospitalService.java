@@ -82,6 +82,7 @@ public class HospitalService {
 
 	@Transactional
 	public Hospital updateOwn(AppUser user, HospitalRequest request) {
+		requireAdmin(user);
 		Hospital hospital = activeHospitalOf(user);
 		String name = request.name().strip();
 		if (hospitals.existsByNameIgnoreCaseAndIdNot(name, hospital.getId())) {
@@ -93,11 +94,13 @@ public class HospitalService {
 
 	@Transactional(readOnly = true)
 	public List<AppUser> ownMembers(AppUser admin) {
+		requireAdmin(admin);
 		return users.membersOf(hospitalOf(admin).getId());
 	}
 
 	@Transactional
 	public AppUser addOwnMember(AppUser admin, String email, Role role) {
+		requireAdmin(admin);
 		Hospital hospital = activeHospitalOf(admin);
 		if (email.strip().equalsIgnoreCase(admin.getEmail())) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -108,6 +111,7 @@ public class HospitalService {
 
 	@Transactional
 	public void removeOwnMember(AppUser admin, UUID userId) {
+		requireAdmin(admin);
 		activeHospitalOf(admin);
 		users.unlinkFromOwnHospital(userId, admin);
 	}
@@ -116,6 +120,16 @@ public class HospitalService {
 	public Hospital get(UUID id) {
 		return hospitals.findById(id)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Hospital not found."));
+	}
+
+	/**
+	 * Checks the role saved in BloodLink as well as the token's, so an admin changed to staff loses admin rights
+	 * straight away instead of when their token expires.
+	 */
+	public void requireAdmin(AppUser user) {
+		if (user.getHospitalRole() != Role.HOSPITAL_ADMIN) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only a hospital administrator can do this.");
+		}
 	}
 
 	/** The user's hospital, if it is active: a deactivated hospital's staff can look but not change anything. */

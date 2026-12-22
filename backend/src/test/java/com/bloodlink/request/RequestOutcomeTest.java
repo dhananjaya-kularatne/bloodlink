@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.time.LocalDate;
 import java.time.ZoneId;
 
+import com.bloodlink.TestApi;
 import com.bloodlink.TestcontainersConfiguration;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,6 +25,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -137,6 +139,18 @@ class RequestOutcomeTest {
 		donated(hospitalStaff("staff"), matchId).andExpect(status().isOk());
 		mvc.perform(get("/api/v1/requests/{id}", requestId).with(hospitalStaff("staff")))
 				.andExpect(jsonPath("$.status").value("OPEN"));
+	}
+
+	@Test
+	void anAdminChangedToStaffCanNoLongerCancel() throws Exception {
+		mvc.perform(post("/api/v1/hospitals/{id}/members", hospitalId).with(platformAdmin("pa"))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(TestApi.memberJson("admin@example.com", "hospital_staff")))
+				.andExpect(status().isCreated());
+
+		mvc.perform(post("/api/v1/requests/{id}/cancel", requestId).with(hospitalAdmin("admin")))
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.detail").value("Only a hospital administrator can do this."));
 	}
 
 	@Test

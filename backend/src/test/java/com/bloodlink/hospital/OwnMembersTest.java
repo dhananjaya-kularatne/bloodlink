@@ -13,6 +13,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.UUID;
+
 import com.bloodlink.FakeIamRoles;
 import com.bloodlink.TestApi;
 import com.bloodlink.TestcontainersConfiguration;
@@ -117,6 +119,25 @@ class OwnMembersTest {
 
 		mvc.perform(get("/api/v1/hospitals/mine/members").with(hospitalAdmin("second-admin")))
 				.andExpect(status().isOk());
+	}
+
+	@Test
+	void anAdminChangedToStaffLosesAdminRightsBeforeTheirTokenExpires() throws Exception {
+		RequestPostProcessor second = hospitalAdmin("second-admin");
+		signIn(second);
+		mvc.perform(addMember(ADMIN, "second-admin@example.com", "hospital_admin")).andExpect(status().isCreated());
+		mvc.perform(addMember(ADMIN, "second-admin@example.com", "hospital_staff")).andExpect(status().isCreated());
+
+		// Their token still says hospital_admin, but BloodLink's saved role now wins.
+		for (RequestBuilder adminOnly : new RequestBuilder[] {
+				get("/api/v1/hospitals/mine/members").with(second),
+				addMember(second, "colombo-admin@example.com", "hospital_staff"),
+				delete("/api/v1/hospitals/mine/members/{id}", UUID.randomUUID()).with(second) }) {
+			mvc.perform(adminOnly)
+					.andExpect(status().isForbidden())
+					.andExpect(jsonPath("$.detail").value("Only a hospital administrator can do this."));
+		}
+		mvc.perform(get("/api/v1/hospitals/mine").with(second)).andExpect(status().isOk());
 	}
 
 	@Test

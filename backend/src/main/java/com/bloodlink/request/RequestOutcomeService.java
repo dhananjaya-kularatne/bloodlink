@@ -7,6 +7,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import com.bloodlink.donor.DonorService;
+import com.bloodlink.hospital.HospitalService;
 import com.bloodlink.matching.MatchStatus;
 import com.bloodlink.matching.RequestMatch;
 import com.bloodlink.matching.RequestMatchRepository;
@@ -26,13 +27,16 @@ class RequestOutcomeService {
 
 	private final DonorService donors;
 
+	private final HospitalService hospitals;
+
 	private final Clock clock;
 
 	RequestOutcomeService(BloodRequestService requestService, RequestMatchRepository matches, DonorService donors,
-			Clock clock) {
+			HospitalService hospitals, Clock clock) {
 		this.requestService = requestService;
 		this.matches = matches;
 		this.donors = donors;
+		this.hospitals = hospitals;
 		this.clock = clock;
 	}
 
@@ -69,6 +73,7 @@ class RequestOutcomeService {
 
 	@Transactional
 	BloodRequestResponse cancel(AppUser user, UUID requestId) {
+		hospitals.requireAdmin(user);
 		openRequest(user, requestId, "Only an open request can be cancelled.").cancel(now());
 		return requestService.getOwn(user, requestId);
 	}
