@@ -53,7 +53,7 @@ public class DonorService {
 	public DonorProfile save(AppUser user, DonorProfileRequest request) {
 		checkDates(request);
 		checkName(user, request);
-		DonorProfile profile = profiles.findByUserId(user.getId())
+		DonorProfile profile = profiles.lockByUserId(user.getId())
 				.orElseGet(() -> new DonorProfile(user.getId(), now()));
 		if (profile.getId() != null) {
 			checkRecordedDonation(profile.getId(), request.lastDonationDate());
@@ -66,7 +66,9 @@ public class DonorService {
 
 	@Transactional
 	public DonorProfile setAvailable(AppUser user, boolean available) {
-		DonorProfile profile = profileOf(user);
+		DonorProfile profile = profiles.lockByUserId(user.getId())
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+						"You have not created a donor profile yet."));
 		profile.setAvailable(available, now());
 		matcher.refreshMatches(profile.getId());
 		return profile;
@@ -75,7 +77,7 @@ public class DonorService {
 	/** Sets the donor's last donation date when a hospital confirms a donation. */
 	@Transactional
 	public void recordDonation(UUID donorProfileId, LocalDate day) {
-		profiles.findById(donorProfileId).orElseThrow().recordDonation(day, now());
+		profiles.lockById(donorProfileId).orElseThrow().recordDonation(day, now());
 		// They must now wait, so their unanswered matches elsewhere are withdrawn.
 		matcher.refreshMatches(donorProfileId);
 	}
